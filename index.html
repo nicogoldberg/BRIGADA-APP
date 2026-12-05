@@ -15,7 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Brigada · app
-   VOICE: herramienta de trabajo para dueños de restaurantes, directa, clara, sin adornos.
+   VOICE: herramienta de trabajo para dueños de locales gastronómicos, directa, clara, sin adornos.
    IDEA: la pizarra de servicio de una cocina: todo el equipo ve su parte, los dueños ven el número final.
    PICTURE: la app en uso; el resultado del mes grande sobre rojo tomate.
    COLOUR and TYPE: blanco, tinta cálida, rojo tomate dominante, verde azulado para lo pagado. Archivo + Inter.
@@ -248,12 +248,12 @@ function V_auth(){
    <label>Email<input type="email" name="email" id="a-email" required autocomplete="email"></label>
    <label>Contraseña<input type="password" name="password" minlength="6" required autocomplete="${lg?'current-password':'new-password'}"></label>
    <div class="row"><button class="btn red">${lg?'Entrar':'Crear cuenta'}</button><span class="sp"></span>${lg?'<button type="button" class="btn link" data-a="forgot">Olvidé mi contraseña</button>':''}</div>
-   <p class="note" style="margin:0">${lg?'Si tu encargado te agregó al equipo, creá tu cuenta con ese mismo email.':'Dueños: después de crear la cuenta vas a poder registrar tu restaurante. Empleados: usá el email con el que te agregaron.'}</p>
+   <p class="note" style="margin:0">${lg?'Si tu encargado te agregó al equipo, creá tu cuenta con ese mismo email.':'Dueños: después de crear la cuenta vas a poder registrar tu local. Empleados: usá el email con el que te agregaron.'}</p>
   </form></section>`;
 }
 function V_onb(){
   return HERO('Tu cuenta todavía no está en ningún local.')+`<section class="who"><div class="grid g2" style="align-items:start">
-  <form class="card grid auth" data-f="crearlocal"><h2>Registrar mi restaurante</h2><p class="mut" style="margin:0">Para dueños y socios. Quedás como socio y después sumás a tu equipo.</p>
+  <form class="card grid auth" data-f="crearlocal"><h2>Registrar mi local</h2><p class="mut" style="margin:0">Para dueños y socios. Quedás como socio y después sumás a tu equipo.</p>
    <label>Nombre del local<input name="local" required maxlength="80" placeholder="Ej.: La Esquina Bistró"></label>
    <label>Ciudad<input name="ciudad" maxlength="60" value="Córdoba"></label>
    <label>Tu nombre y apellido<input name="nombre" required maxlength="80"></label>
