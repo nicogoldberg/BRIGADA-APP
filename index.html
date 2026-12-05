@@ -448,7 +448,7 @@ function V_fichaje(){
     let est='<span class="mut">Franco</span>';
     if(f){const m=String(t).match(/^(\d{1,2}):(\d{2})/),d=new Date(f.entrada),tarde=m?d.getHours()*60+d.getMinutes()-(+m[1]*60+ +m[2]):0;
       est=abierto(f)?(tarde>10?`<span class="badge pend">Llegó ${tarde} min tarde</span>`:'<span class="badge ok">Trabajando</span>'):'<span class="badge neu">Ya se fue</span>'}
-    else if(t)est='<span class="badge pend">No fichó</span>';
+    else if(t){const m=String(t).match(/^(\d{1,2}):(\d{2})/),ahora=TODAY.getHours()*60+TODAY.getMinutes(),ini=m?+m[1]*60+ +m[2]:0;est=ini>ahora?`<span class="badge neu">Entra a las ${pad(m[1])}:${m[2]}</span>`:(ahora-ini>10?'<span class="badge pend">No fichó</span>':'<span class="badge neu">Por llegar</span>')}
     if(!t&&!f)return '';
     return `<tr><td><b>${esc(u.nombre)}</b><br><span class="sm mut">${esc(u.puesto)}</span></td><td>${t?esc(t):'—'}</td><td class="n">${f?hhmm(f.entrada):'—'}</td><td class="n">${f&&f.salida?hhmm(f.salida):'—'}</td><td>${est}</td></tr>`}).join('');
   const delMes=S.fich.filter(f=>ymd(new Date(f.entrada)).startsWith(mes));
