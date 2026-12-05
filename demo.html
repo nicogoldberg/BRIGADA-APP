@@ -186,7 +186,7 @@ const NAV={socio:[['resumen','Resumen'],['caja','Ventas y gastos'],['equipo','Eq
   empleado:[['semana','Mi semana'],['inbox','Mensajes'],['pagos','Mis pagos'],['datos','Mis datos']]};
 const mesSel=()=>`<select data-ch="mes" aria-label="Mes">${meses().map(k=>`<option value="${k}"${k===mes?' selected':''}>${mesLabel(k)}</option>`).join('')}</select>`;
 const bars=(o,tot)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="hb"><div class="row"><span>${esc(k)}</span><b>${fmt(v)} <span class="mut sm">${tot?Math.round(v/tot*100):0}%</span></b></div><div class="tr"><i style="width:${tot?v/tot*100:0}%"></i></div></div>`).join('')||'<p class="mut">Sin datos este mes.</p>';
-const tipoB=u=>u.tipo==='blanco'?'<span class="badge ok">En blanco</span>':'<span class="badge neu">Informal</span>';
+const tipoB=u=>u.tipo==='blanco'?'<span class="badge ok">En blanco</span>':'<span class="badge neu">Período de prueba</span>';
 
 function V_login(){
   const g=(t,arr)=>`<h3 style="margin:26px 0 10px">${t}</h3><div class="grid">${arr.map(u=>`<button class="ucard" data-a="login" data-id="${u.id}"><span class="av ${u.rol==='socio'?'k':u.rol==='admin'?'t':''}">${esc(ini(u.nombre))}</span><span><b>${esc(u.nombre)}</b><br><span class="mut sm">${esc(u.puesto)}</span></span></button>`).join('')}</div>`;
@@ -247,7 +247,7 @@ function V_caja(){
 
 function V_equipo(){
   const st=staff();
-  return `<div class="head"><div class="sp"><h1>Equipo</h1><p class="mut" style="margin:6px 0 0">${st.length} personas · ${st.filter(u=>u.tipo==='blanco').length} en blanco · ${st.filter(u=>u.tipo!=='blanco').length} informales</p></div><button class="btn red" data-a="edit" data-id="">Agregar persona</button></div>
+  return `<div class="head"><div class="sp"><h1>Equipo</h1><p class="mut" style="margin:6px 0 0">${st.length} personas · ${st.filter(u=>u.tipo==='blanco').length} en blanco · ${st.filter(u=>u.tipo!=='blanco').length} en período de prueba</p></div><button class="btn red" data-a="edit" data-id="">Agregar persona</button></div>
   <div class="card"><table class="stack"><thead><tr><th>Nombre</th><th>Puesto</th><th>Modalidad</th><th class="n">Sueldo / hora</th><th class="n">Hs semana</th><th class="n">Costo mensual</th><th></th></tr></thead><tbody>
   ${S.users.map(u=>{const l=liq(u),so=u.rol==='socio';return `<tr><td><b>${esc(u.nombre)}</b>${u.rol==='admin'?' <span class="badge neu">Admin</span>':''}</td><td>${esc(u.puesto)}</td><td>${so?'<span class="badge neu">Socio</span>':tipoB(u)}</td><td class="n">${so?'':fmt(u.monto)+(u.modo==='hora'?' /h':' /mes')}</td><td class="n">${so?'':hsSem(u)}</td><td class="n">${so?'':'<b>'+fmt(l.costo)+'</b>'}</td><td class="n"><button class="btn ghost s" data-a="edit" data-id="${u.id}">Editar</button></td></tr>`}).join('')}
   </tbody><tfoot><tr><td colspan="5">Total mensual del equipo</td><td class="n">${fmt(sum(st.map(u=>liq(u).costo)))}</td><td></td></tr></tfoot></table>
@@ -328,7 +328,7 @@ function V_pagos(){
   const l=liq(me),bl=me.tipo==='blanco',ap=S.cfg.aportes;
   const rows=meses().map(k=>{const p=S.pagos[me.id+'|'+k];return `<div class="li"><span><b>${mesLabel(k)}</b><br><span class="sm mut">${p?'Cobrado el '+esc(fLabel(p.fecha)):'Todavía no se pagó'}</span></span><span style="text-align:right"><b>${fmt(l.neto)}</b><br>${p?'<span class="badge ok">Pagado</span>':'<span class="badge pend">Pendiente</span>'}</span></div>`}).join('');
   const pc=S.pagos[me.id+'|'+CUR];
-  return `<div class="head"><div class="sp"><h1>Mis pagos</h1><p class="mut" style="margin:6px 0 0">${bl?'Trabajás en blanco (recibo de sueldo).':'Cobro acordado sin recibo.'} ${me.modo==='hora'?'Valor hora '+fmt(me.monto)+'.':''}</p></div></div>
+  return `<div class="head"><div class="sp"><h1>Mis pagos</h1><p class="mut" style="margin:6px 0 0">${bl?'Trabajás en blanco (recibo de sueldo).':'Estás en período de prueba (cobro sin recibo).'} ${me.modo==='hora'?'Valor hora '+fmt(me.monto)+'.':''}</p></div></div>
   <div class="result" style="margin-bottom:16px"><div><span>${mesLabel(CUR)} · ${pc?'ya cobraste':'te corresponde'}</span><b>${fmt(l.neto)}</b></div><div><span class="badge" style="background:#fff;color:var(--red)">${pc?'Pagado':'Pendiente'}</span></div></div>
   <div class="grid g2" style="align-items:start"><div class="card"><h3>Cómo se calcula</h3>
    ${me.modo==='hora'?`<div class="li"><span>${hsSem(me)} h por semana × 4,33 semanas × ${fmt(me.monto)}</span><b>${fmt(l.b)}</b></div>`:`<div class="li"><span>Sueldo ${bl?'bruto':'acordado'}</span><b>${fmt(l.b)}</b></div>`}
@@ -356,14 +356,14 @@ const close=()=>{$('#modal').hidden=true};
 function simHTML(f){
   const u={modo:f.modo.value,monto:+f.monto.value||0,turnos:(S.users.find(x=>x.id===f.dataset.id)||{}).turnos||[]};
   const a=liq(u,'informal'),b=liq(u,'blanco');
-  return `<b>Informal vs. en blanco</b><div class="li"><span>Costo para el local</span><b>${fmt(a.costo)} → ${fmt(b.costo)}</b></div><div class="li"><span>Cobra el empleado (mismo bruto)</span><b>${fmt(a.neto)} → ${fmt(b.neto)}</b></div><div class="li"><span>Diferencia mensual para el local</span><b>+${fmt(b.costo-a.costo)}</b></div>`;
+  return `<b>Período de prueba vs. en blanco</b><div class="li"><span>Costo para el local</span><b>${fmt(a.costo)} → ${fmt(b.costo)}</b></div><div class="li"><span>Cobra el empleado (mismo bruto)</span><b>${fmt(a.neto)} → ${fmt(b.neto)}</b></div><div class="li"><span>Diferencia mensual para el local</span><b>+${fmt(b.costo-a.costo)}</b></div>`;
 }
 function openUser(id){
   const u=S.users.find(x=>x.id===id)||{id:'',nombre:'',puesto:'Mozo/a',rol:'empleado',tipo:'informal',modo:'mensual',monto:0,tel:'',email:'',ingreso:HOY};
   const o=(arr,v)=>arr.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
   $('#sheet').innerHTML=`<form class="grid" data-f="user" data-id="${u.id}"><div class="row"><h2 class="sp">${u.id?'Editar persona':'Nueva persona'}</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div>
    <div class="fr"><label>Nombre y apellido<input name="nombre" value="${esc(u.nombre)}" required></label><label>Puesto<select name="puesto">${o(PUESTOS.map(p=>[p,p]),u.puesto)}</select></label></div>
-   <div class="fr"><label>Acceso a la app<select name="rol">${o([['empleado','Empleado'],['admin','Administrador'],['socio','Socio / dueño']],u.rol)}</select></label><label>Modalidad<select name="tipo">${o([['blanco','En blanco'],['informal','Informal']],u.tipo||'informal')}</select></label></div>
+   <div class="fr"><label>Acceso a la app<select name="rol">${o([['empleado','Empleado'],['admin','Administrador'],['socio','Socio / dueño']],u.rol)}</select></label><label>Modalidad<select name="tipo">${o([['blanco','En blanco'],['informal','Período de prueba']],u.tipo||'informal')}</select></label></div>
    <div class="fr"><label>Forma de pago<select name="modo">${o([['mensual','Sueldo mensual'],['hora','Por hora']],u.modo||'mensual')}</select></label><label>Monto (bruto)<input type="number" name="monto" min="0" value="${+u.monto||0}"></label></div>
    <div class="fr"><label>Teléfono<input name="tel" value="${esc(u.tel)}"></label><label>Email<input type="email" name="email" value="${esc(u.email)}"></label><label>Ingreso<input type="date" name="ingreso" value="${esc(u.ingreso)}"></label></div>
    <div class="card" id="sim"></div>

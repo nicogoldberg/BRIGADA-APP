@@ -96,9 +96,11 @@ main{padding:clamp(20px,3vw,40px);max-width:1240px;width:100%}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut)}.stack td:empty{display:none}.stack tfoot td::before{content:none}}
 @media(prefers-reduced-motion:no-preference){main>*{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 .auth{background:var(--bg);box-shadow:0 10px 40px rgb(0 0 0/.08);max-width:560px}
-.who .grid.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));max-width:900px}.who .grid.g2 .auth{max-width:none}
+.who .auth{grid-template-columns:minmax(0,1fr)}.who .grid.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));max-width:900px}.who .grid.g2 .auth{max-width:none}.who .grid.auth{grid-template-columns:minmax(0,1fr)}
 code{overflow-wrap:anywhere;font-size:14px}
 button:disabled{opacity:.6;cursor:wait}
+#reader video{border-radius:12px}
+@media print{body *{visibility:hidden}.printqr,.printqr *{visibility:visible}.printqr{position:absolute;inset:0;background:#fff;color:#000}.printqr .noprint{display:none}.printqr h3{font-size:32px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -146,7 +148,7 @@ function traducir(m){m=String(m||'');
   if(/rate limit/i.test(m))return 'Demasiados intentos. Esperá unos minutos.';
   return m}
 async function q(p,ok){const{data,error}=await p;if(error){toast(traducir(error.message));throw error}if(ok)toast(ok);return data}
-const normU=u=>{const{locales,...r}=u;return{...r,monto:+r.monto||0,pct:+r.pct||0,turnos:Array.isArray(r.turnos)&&r.turnos.length===7?r.turnos:['','','','','','','']}};
+const normU=u=>{const{locales,...r}=u;return{...r,frecuencia:r.frecuencia||'mensual',monto:+r.monto||0,pct:+r.pct||0,turnos:Array.isArray(r.turnos)&&r.turnos.length===7?r.turnos:['','','','','','','']}};
 const normV=v=>({...v,efectivo:+v.efectivo||0,tarjeta:+v.tarjeta||0,qr:+v.qr||0});
 const normG=g=>({...g,monto:+g.monto||0});
 const normM=m=>({...m,fecha:ymd(new Date(m.creado_en)),para:m.para||'todos'});
@@ -154,7 +156,7 @@ const normM=m=>({...m,fecha:ymd(new Date(m.creado_en)),para:m.para||'todos'});
 async function afterLogin(){
   screen='loading';render();
   try{await sb.rpc('vincular_miembro')}catch(e){}
-  const{data,error}=await sb.from('miembros').select('*, locales(id,nombre,ciudad,cfg)').eq('user_id',session.user.id).eq('activo',true);
+  const{data,error}=await sb.from('miembros').select('*, locales(id,nombre,ciudad,cfg,qr_token,lat,lng,radio)').eq('user_id',session.user.id).eq('activo',true);
   if(error)toast(traducir(error.message));
   mems=(data||[]).filter(m=>m.locales);
   if(!mems.length){screen='onb';render();return}
@@ -165,35 +167,63 @@ async function enterLocal(m){
   screen='loading';render();
   L=m.locales;me=normU(m);const lid=m.local_id;
   try{localStorage.setItem(LSK,lid)}catch(e){}
-  S={cfg:{...CFG0,...(L.cfg||{})},users:[me],ventas:[],gastos:[],pagos:{},retiros:[],msgs:[]};
+  S={cfg:{...CFG0,...(L.cfg||{})},users:[me],ventas:[],gastos:[],pagos:{},retiros:[],msgs:[],fich:[]};
   const desde=ymd(new Date(TODAY.getFullYear(),TODAY.getMonth()-5,1));
-  const jobs=[sb.from('mensajes').select('*').eq('local_id',lid).order('creado_en',{ascending:false}).limit(200),
-    sb.from('pagos').select('*').eq('local_id',lid)];
-  if(isG())jobs.push(sb.from('miembros').select('*').eq('local_id',lid).eq('activo',true).order('nombre'),
-    sb.from('ventas').select('*').eq('local_id',lid).gte('fecha',desde),
-    sb.from('gastos').select('*').eq('local_id',lid).gte('fecha',desde));
-  if(isS())jobs.push(sb.from('retiros').select('*').eq('local_id',lid).gte('fecha',desde));
-  const r=await Promise.all(jobs);
-  const bad=r.find(x=>x.error);if(bad)toast(traducir(bad.error.message));
-  S.msgs=(r[0].data||[]).map(normM);
-  (r[1].data||[]).forEach(p=>S.pagos[p.miembro_id+'|'+p.periodo]=p);
-  if(isG()){S.users=(r[2].data||[]).map(normU);me=S.users.find(u=>u.id===me.id)||me;S.ventas=(r[3].data||[]).map(normV);S.gastos=(r[4].data||[]).map(normG)}
-  if(isS())S.retiros=(r[5].data||[]).map(x=>({...x,monto:+x.monto||0}));
+  const J={msgs:sb.from('mensajes').select('*').eq('local_id',lid).order('creado_en',{ascending:false}).limit(200),
+    pagos:sb.from('pagos').select('*').eq('local_id',lid),
+    fich:sb.from('fichajes').select('*').eq('local_id',lid).gte('entrada',desde).order('entrada',{ascending:false})};
+  if(isG())Object.assign(J,{users:sb.from('miembros').select('*').eq('local_id',lid).eq('activo',true).order('nombre'),
+    ventas:sb.from('ventas').select('*').eq('local_id',lid).gte('fecha',desde),
+    gastos:sb.from('gastos').select('*').eq('local_id',lid).gte('fecha',desde)});
+  if(isS())J.retiros=sb.from('retiros').select('*').eq('local_id',lid).gte('fecha',desde);
+  const keys=Object.keys(J),vals=await Promise.all(Object.values(J)),R={};keys.forEach((k,i)=>R[k]=vals[i]);
+  const bad=vals.find(x=>x.error);if(bad)toast(traducir(bad.error.message));
+  S.msgs=(R.msgs.data||[]).map(normM);
+  (R.pagos.data||[]).forEach(p=>S.pagos[p.miembro_id+'|'+p.periodo]=p);
+  S.fich=R.fich.data||[];
+  if(isG()){S.users=(R.users.data||[]).map(normU);me=S.users.find(u=>u.id===me.id)||me;S.ventas=(R.ventas.data||[]).map(normV);S.gastos=(R.gastos.data||[]).map(normG)}
+  if(isS())S.retiros=(R.retiros.data||[]).map(x=>({...x,monto:+x.monto||0}));
   view='';mes=CUR;screen='app';render();
+  let tk=null;try{tk=sessionStorage.getItem(PEND)}catch(e){}
+  if(tk){try{sessionStorage.removeItem(PEND)}catch(e){}view='fichar';render();doFichar(tk)}
 }
+async function reloadFich(){if(!L)return;const desde=ymd(new Date(TODAY.getFullYear(),TODAY.getMonth()-5,1));const{data}=await sb.from('fichajes').select('*').eq('local_id',L.id).gte('entrada',desde).order('entrada',{ascending:false});if(data)S.fich=data}
 
 /* ---------- cálculos ---------- */
 const durH=x=>{const m=String(x||'').match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);if(!m)return 0;let a=+m[1]*60+ +m[2],b=+m[3]*60+ +m[4];if(a>1439||b>1439)return 0;if(b<=a)b+=1440;return(b-a)/60};
 const hsSem=u=>sum((u.turnos||[]).map(durH));
-const bruto=u=>u.modo==='hora'?u.monto*hsSem(u)*4.33:+u.monto||0;
-function liq(u,tipo){const t=tipo||u.tipo,b=bruto(u),c=S.cfg;if(t==='blanco'){const ap=b*c.aportes/100,co=b*c.contrib/100;return{b,ap,neto:b-ap,co,costo:b+co}}return{b,ap:0,neto:b,co:0,costo:b}}
+const fDur=f=>f.salida?(new Date(f.salida)-new Date(f.entrada))/36e5:0;
+const hsTxt=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+pad(m%60)+' min'};
+const MODO_TXT={mensual:' /mes',hora:' /hora',dia:' /día'};
+const curPart=u=>u.frecuencia==='quincenal'?CUR+(TODAY.getDate()<=15?'-1':'-2'):CUR;
+const perLabel=p=>p.length>7?(p.endsWith('-1')?'1ª quincena (1–15)':'2ª quincena (16–fin)'):'Mes completo';
+const perLargo=p=>p.length>7?(p.endsWith('-1')?'1ª quincena de ':'2ª quincena de ')+mesLabel(p.slice(0,7)).toLowerCase():mesLabel(p);
+const rango=p=>{const k=p.slice(0,7),[y,m]=k.split('-').map(Number),last=pad(new Date(y,m,0).getDate());if(p.length===7)return[k+'-01',k+'-'+last];return p.endsWith('-1')?[k+'-01',k+'-15']:[k+'-16',k+'-'+last]};
+const partes=(u,k)=>u.frecuencia==='quincenal'?[k+'-1',k+'-2']:[k];
+const fichEn=(u,a,b)=>(S.fich||[]).filter(f=>{const d=ymd(new Date(f.entrada));return f.miembro_id===u.id&&d>=a&&d<=b});
+const diasSem=u=>(u.turnos||[]).filter(Boolean).length;
+const diasTurno=(u,a,b)=>{let n=0;for(let d=new Date(a+'T12:00');ymd(d)<=b;d.setDate(d.getDate()+1))if((u.turnos||[])[(d.getDay()+6)%7])n++;return n};
+function calc(u,p){
+  const v=+u.monto||0;
+  if(!p){if(u.modo==='hora')return{b:v*hsSem(u)*4.33,txt:`${hsSem(u)} h por semana × 4,33 semanas × ${fmt(v)}`};
+    if(u.modo==='dia')return{b:v*diasSem(u)*4.33,txt:`${diasSem(u)} días por semana × 4,33 semanas × ${fmt(v)}`};
+    return{b:v,txt:'Sueldo mensual'}}
+  const[a,b]=rango(p),fs=fichEn(u,a,b),half=p.length>7;
+  if(u.modo==='hora'){const h=sum(fs.map(fDur));if(h>0)return{b:h*v,txt:`${hsTxt(h)} fichadas × ${fmt(v)}`,real:1};
+    const e=hsSem(u)*((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5+1)/7;return{b:e*v,txt:`Estimado por horario: ${Math.round(e)} h × ${fmt(v)}`}}
+  if(u.modo==='dia'){const d=new Set(fs.map(f=>ymd(new Date(f.entrada)))).size;if(d>0)return{b:d*v,txt:`${d} ${d===1?'día trabajado':'días trabajados'} × ${fmt(v)}`,real:1};
+    const e=diasTurno(u,a,b);return{b:e*v,txt:`Estimado por horario: ${e} días × ${fmt(v)}`}}
+  return{b:half?v/2:v,txt:half?'Mitad del sueldo mensual':'Sueldo mensual'};
+}
+function liq(u,tipo,p){const t=tipo||u.tipo,cc=calc(u,p),b=cc.b,c=S.cfg,ap=t==='blanco'?b*c.aportes/100:0,co=t==='blanco'?b*c.contrib/100:0;return{b,ap,neto:b-ap,co,costo:b+co,txt:cc.txt,real:cc.real}}
+const liqMes=(u,k)=>{const ls=partes(u,k).map(p=>liq(u,null,p));return{b:sum(ls.map(x=>x.b)),ap:sum(ls.map(x=>x.ap)),neto:sum(ls.map(x=>x.neto)),co:sum(ls.map(x=>x.co)),costo:sum(ls.map(x=>x.costo))}};
 const staff=()=>S.users.filter(u=>u.rol!=='socio');
 const socios=()=>S.users.filter(u=>u.rol==='socio');
-const meses=()=>[...new Set([CUR,...S.ventas.map(v=>v.fecha.slice(0,7)),...Object.keys(S.pagos).map(k=>k.split('|')[1])])].sort().reverse().slice(0,6);
+const meses=()=>[...new Set([CUR,...S.ventas.map(v=>v.fecha.slice(0,7)),...Object.keys(S.pagos).map(k=>k.split('|')[1].slice(0,7))])].sort().reverse().slice(0,6);
 const uName=id=>(S.users.find(u=>u.id===id)||{}).nombre||'—';
 function bal(k){
   const V=S.ventas.filter(v=>v.fecha.startsWith(k)),G=S.gastos.filter(g=>g.fecha.startsWith(k)),c=S.cfg;
-  const ventas=sum(V.map(tot)),gastos=sum(G.map(g=>g.monto)),sueldos=sum(staff().map(u=>liq(u).costo));
+  const ventas=sum(V.map(tot)),gastos=sum(G.map(g=>g.monto)),sueldos=sum(staff().map(u=>liqMes(u,k).costo));
   let iva=0,iibb=0,mono=0;
   if(c.regimen==='RI'){const f=c.iva/(100+c.iva);iva=Math.max(0,ventas*f-sum(G.filter(g=>g.fact_a).map(g=>g.monto))*f);iibb=(ventas-ventas*f)*c.iibb/100}
   else{mono=+c.mono||0;iibb=ventas*c.iibb/100}
@@ -214,7 +244,7 @@ function V_auth(){
   return HERO('Ventas, gastos, sueldos, horarios y mensajes de tu local gastronómico. Cada persona del equipo entra con su usuario y ve lo que le corresponde.')+
   `<section class="who"><form class="card grid auth" data-f="auth">
    <div class="tabs"><button type="button" class="${lg?'on':''}" data-a="amode" data-id="login">Entrar</button><button type="button" class="${lg?'':'on'}" data-a="amode" data-id="signup">Crear cuenta</button></div>
-   ${authMsg?`<p class="msg p" style="margin:0">${esc(authMsg)}</p>`:''}
+   ${authMsg?`<p class="msg p" style="margin:0">${esc(authMsg)}</p>`:''}${(()=>{try{return sessionStorage.getItem(PEND)}catch(e){return null}})()?'<p class="msg" style="margin:0">Entrá con tu cuenta y se registra tu fichaje.</p>':''}
    <label>Email<input type="email" name="email" id="a-email" required autocomplete="email"></label>
    <label>Contraseña<input type="password" name="password" minlength="6" required autocomplete="${lg?'current-password':'new-password'}"></label>
    <div class="row"><button class="btn red">${lg?'Entrar':'Crear cuenta'}</button><span class="sp"></span>${lg?'<button type="button" class="btn link" data-a="forgot">Olvidé mi contraseña</button>':''}</div>
@@ -234,12 +264,12 @@ function V_onb(){
 }
 
 /* ---------- vistas del local ---------- */
-const NAV={socio:[['resumen','Resumen'],['caja','Ventas y gastos'],['equipo','Equipo'],['horarios','Horarios'],['sueldos','Sueldos'],['mensajes','Mensajes'],['socios','Socios'],['ajustes','Ajustes']],
-  admin:[['resumen','Resumen'],['caja','Ventas y gastos'],['equipo','Equipo'],['horarios','Horarios'],['sueldos','Sueldos'],['mensajes','Mensajes'],['semana','Mi semana'],['pagos','Mis pagos'],['datos','Mis datos']],
-  empleado:[['semana','Mi semana'],['inbox','Mensajes'],['pagos','Mis pagos'],['datos','Mis datos']]};
+const NAV={socio:[['resumen','Resumen'],['caja','Ventas y gastos'],['equipo','Equipo'],['horarios','Horarios'],['fichaje','Fichaje'],['sueldos','Sueldos'],['mensajes','Mensajes'],['socios','Socios'],['ajustes','Ajustes']],
+  admin:[['resumen','Resumen'],['caja','Ventas y gastos'],['equipo','Equipo'],['horarios','Horarios'],['fichaje','Fichaje'],['sueldos','Sueldos'],['mensajes','Mensajes'],['semana','Mi semana'],['fichar','Fichar'],['pagos','Mis pagos'],['datos','Mis datos']],
+  empleado:[['semana','Mi semana'],['fichar','Fichar'],['inbox','Mensajes'],['pagos','Mis pagos'],['datos','Mis datos']]};
 const mesSel=()=>`<select data-ch="mes" aria-label="Mes">${meses().map(k=>`<option value="${k}"${k===mes?' selected':''}>${mesLabel(k)}</option>`).join('')}</select>`;
 const bars=(o,t)=>Object.entries(o).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="hb"><div class="row"><span>${esc(k)}</span><b>${fmt(v)} <span class="mut sm">${t?Math.round(v/t*100):0}%</span></b></div><div class="tr"><i style="width:${t?v/t*100:0}%"></i></div></div>`).join('')||'<p class="mut">Sin datos este mes.</p>';
-const tipoB=u=>u.tipo==='blanco'?'<span class="badge ok">En blanco</span>':'<span class="badge neu">Informal</span>';
+const tipoB=u=>u.tipo==='blanco'?'<span class="badge ok">En blanco</span>':'<span class="badge neu">Período de prueba</span>';
 const linkBox=()=>`<div class="card"><h3>Link de la app para tu equipo</h3><p class="mut sm" style="margin:6px 0 10px">Agregá a cada persona en Equipo con su email y mandale este link. Cuando cree su cuenta con ese email, entra directo a ${esc(L.nombre)}.</p><div class="row"><code style="padding:10px 12px;background:var(--bg);border-radius:10px;border:1px solid var(--line)">${esc(APP_URL)}</code><button class="btn ghost s" data-a="copy">Copiar link</button></div></div>`;
 
 function V_resumen(){
@@ -263,7 +293,7 @@ function V_resumen(){
    <div class="card"><h3>Impuestos estimados</h3>
     ${c.regimen==='RI'?`<div class="li"><span>IVA a pagar (${c.iva}% débito − crédito de facturas A)</span><b>${fmt(b.iva)}</b></div>`:`<div class="li"><span>Cuota de monotributo</span><b>${fmt(b.mono)}</b></div>`}
     <div class="li"><span>Ingresos Brutos (${c.iibb}%)</span><b>${fmt(b.iibb)}</b></div>
-    <div class="li"><span>Cargas sociales de empleados en blanco (${c.contrib}%)</span><b>${fmt(sum(staff().map(u=>liq(u).co)))}</b></div>
+    <div class="li"><span>Cargas sociales de empleados en blanco (${c.contrib}%)</span><b>${fmt(sum(staff().map(u=>liqMes(u,mes).co)))}</b></div>
     <p class="note">Estimación con las alícuotas de Ajustes. Confirmalas con tu contador.</p></div>
    ${isS()?`<div class="card"><h3>Lo que le corresponde a cada socio</h3>${socios().map(s=>{const co=Math.max(0,b.res)*s.pct/100,re=sum(S.retiros.filter(r=>r.miembro_id===s.id&&r.fecha.startsWith(mes)).map(r=>r.monto));return `<div class="li"><span><b>${esc(s.nombre)}</b> · ${s.pct}%<br><span class="sm mut">Retiró ${fmt(re)} · saldo ${fmt(co-re)}</span></span><b>${fmt(co)}</b></div>`}).join('')}<button class="btn ghost s" data-a="nav" data-id="socios" style="margin-top:10px">Ver retiros</button></div>`:''}
   </div>`;
@@ -294,11 +324,11 @@ function V_caja(){
 
 function V_equipo(){
   const st=staff();
-  return `<div class="head"><div class="sp"><h1>Equipo</h1><p class="mut" style="margin:6px 0 0">${st.length} personas · ${st.filter(u=>u.tipo==='blanco').length} en blanco · ${st.filter(u=>u.tipo!=='blanco').length} informales</p></div><button class="btn red" data-a="edit" data-id="">Agregar persona</button></div>
-  <div class="card"><table class="stack"><thead><tr><th>Nombre</th><th>Puesto</th><th>Modalidad</th><th>Cuenta</th><th class="n">Sueldo / hora</th><th class="n">Hs semana</th><th class="n">Costo mensual</th><th></th></tr></thead><tbody>
-  ${S.users.map(u=>{const so=u.rol==='socio',l=liq(u),can=isS()||!so;return `<tr><td><b>${esc(u.nombre)}</b>${u.rol==='admin'?' <span class="badge neu">Admin</span>':''}${u.id===me.id?' <span class="mut sm">(vos)</span>':''}<br><span class="sm mut">${esc(u.email)}</span></td><td>${esc(u.puesto)}</td><td>${so?'<span class="badge neu">Socio</span>':tipoB(u)}</td><td>${u.user_id?'<span class="badge ok">Activa</span>':'<span class="badge pend">Invitado</span>'}</td><td class="n">${so?'':fmt(u.monto)+(u.modo==='hora'?' /h':' /mes')}</td><td class="n">${so?'':hsSem(u)}</td><td class="n">${so?'':'<b>'+fmt(l.costo)+'</b>'}</td><td class="n">${can?`<button class="btn ghost s" data-a="edit" data-id="${esc(u.id)}">Editar</button>`:''}</td></tr>`}).join('')}
+  return `<div class="head"><div class="sp"><h1>Equipo</h1><p class="mut" style="margin:6px 0 0">${st.length} personas · ${st.filter(u=>u.tipo==='blanco').length} en blanco · ${st.filter(u=>u.tipo!=='blanco').length} en período de prueba</p></div><button class="btn red" data-a="edit" data-id="">Agregar persona</button></div>
+  <div class="card"><table class="stack"><thead><tr><th>Nombre</th><th>Puesto</th><th>Modalidad</th><th>Cuenta</th><th class="n">Sueldo / valor</th><th class="n">Hs semana</th><th class="n">Costo mensual</th><th></th></tr></thead><tbody>
+  ${S.users.map(u=>{const so=u.rol==='socio',l=liq(u),can=isS()||!so;return `<tr><td><b>${esc(u.nombre)}</b>${u.rol==='admin'?' <span class="badge neu">Admin</span>':''}${u.id===me.id?' <span class="mut sm">(vos)</span>':''}<br><span class="sm mut">${esc(u.email)}</span></td><td>${esc(u.puesto)}</td><td>${so?'<span class="badge neu">Socio</span>':tipoB(u)}</td><td>${u.user_id?'<span class="badge ok">Activa</span>':'<span class="badge pend">Invitado</span>'}</td><td class="n">${so?'':fmt(u.monto)+(MODO_TXT[u.modo]||'')+(u.frecuencia==='quincenal'?'<br><span class="sm mut">cobra cada 15 días</span>':'')}</td><td class="n">${so?'':hsSem(u)}</td><td class="n">${so?'':'<b>'+fmt(l.costo)+'</b>'}</td><td class="n">${can?`<button class="btn ghost s" data-a="edit" data-id="${esc(u.id)}">Editar</button>`:''}</td></tr>`}).join('')}
   </tbody><tfoot><tr><td colspan="6">Total mensual del equipo</td><td class="n">${fmt(sum(st.map(u=>liq(u).costo)))}</td><td></td></tr></tfoot></table>
-  <p class="note">"Invitado" = todavía no creó su cuenta. Quienes cobran por hora se calculan con su horario semanal × 4,33 semanas.</p></div>
+  <p class="note">"Invitado" = todavía no creó su cuenta. El costo mensual es una estimación: para quienes cobran por hora o por día se usa su horario semanal × 4,33 semanas.</p></div>
   <div style="margin-top:16px">${linkBox()}</div>`;
 }
 
@@ -311,14 +341,13 @@ function V_horarios(){
 }
 
 function V_sueldos(){
-  const st=staff();let tb=0,tn=0,tc=0;
-  const rows=st.map(u=>{const l=liq(u),p=S.pagos[u.id+'|'+mes];tb+=l.b;tn+=l.neto;tc+=l.costo;
-    return `<tr><td><b>${esc(u.nombre)}</b><br><span class="sm mut">${esc(u.puesto)}</span></td><td>${tipoB(u)}</td><td class="n">${fmt(l.b)}</td><td class="n">${l.ap?'−'+fmt(l.ap):'—'}</td><td class="n"><b>${fmt(l.neto)}</b></td><td class="n">${fmt(l.costo)}</td><td>${p?`<span class="badge ok">Pagado ${esc(fLabel(p.fecha))}</span>`:'<span class="badge pend">Pendiente</span>'}</td><td class="n">${p?`<button class="btn link s" data-a="unpay" data-id="${esc(u.id)}">Deshacer</button>`:`<button class="btn s" data-a="pay" data-id="${esc(u.id)}">Marcar pagado</button>`}</td></tr>`}).join('');
-  const pg=st.filter(u=>S.pagos[u.id+'|'+mes]).length;
-  return `<div class="head"><div class="sp"><h1>Sueldos</h1><p class="mut" style="margin:6px 0 0">${pg} de ${st.length} pagados en ${mesLabel(mes).toLowerCase()}</p></div>${mesSel()}</div>
-  <div class="card"><table class="stack"><thead><tr><th>Persona</th><th>Modalidad</th><th class="n">Bruto</th><th class="n">Aportes (${S.cfg.aportes}%)</th><th class="n">A cobrar</th><th class="n">Costo local</th><th>Estado</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="8" class="mut">Todavía no hay empleados.</td></tr>'}</tbody>
-  <tfoot><tr><td colspan="2">Totales</td><td class="n">${fmt(tb)}</td><td class="n"></td><td class="n">${fmt(tn)}</td><td class="n">${fmt(tc)}</td><td colspan="2"></td></tr></tfoot></table>
-  <p class="note">En blanco: el empleado cobra el bruto menos aportes (jubilación 11%, PAMI 3%, obra social 3%) y el local paga además ${S.cfg.contrib}% de contribuciones. Valores de referencia editables en Ajustes.</p></div>`;
+  const st=staff();let tb=0,tn=0,tc=0,n=0,np=0;
+  const rows=st.flatMap(u=>partes(u,mes).map(p=>{const l=liq(u,null,p),pg=S.pagos[u.id+'|'+p];tb+=l.b;tn+=l.neto;tc+=l.costo;n++;if(pg)np++;
+    return `<tr><td><b>${esc(u.nombre)}</b><br><span class="sm mut">${perLabel(p)}</span></td><td>${tipoB(u)}</td><td class="n">${fmt(l.b)}<br><span class="sm mut">${esc(l.txt)}</span></td><td class="n">${l.ap?'−'+fmt(l.ap):'—'}</td><td class="n"><b>${fmt(l.neto)}</b></td><td class="n">${fmt(l.costo)}</td><td>${pg?`<span class="badge ok">Pagado ${esc(fLabel(pg.fecha))}</span>`:'<span class="badge pend">Pendiente</span>'}</td><td class="n">${pg?`<button class="btn link s" data-a="unpay" data-id="${esc(u.id)}" data-p="${p}">Deshacer</button>`:`<button class="btn s" data-a="pay" data-id="${esc(u.id)}" data-p="${p}">Marcar pagado</button>`}</td></tr>`})).join('');
+  return `<div class="head"><div class="sp"><h1>Sueldos</h1><p class="mut" style="margin:6px 0 0">${np} de ${n} pagos hechos en ${mesLabel(mes).toLowerCase()}</p></div>${mesSel()}</div>
+  <div class="card"><div class="scroll"><table class="stack"><thead><tr><th style="min-width:150px">Persona</th><th>Modalidad</th><th class="n">Bruto</th><th class="n">Aportes (${S.cfg.aportes}%)</th><th class="n">A cobrar</th><th class="n">Costo local</th><th>Estado</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="8" class="mut">Todavía no hay empleados.</td></tr>'}</tbody>
+  <tfoot><tr><td colspan="2">Totales del mes</td><td class="n">${fmt(tb)}</td><td class="n"></td><td class="n">${fmt(tn)}</td><td class="n">${fmt(tc)}</td><td colspan="2"></td></tr></tfoot></table></div>
+  <p class="note">Cómo se calcula y cada cuánto se paga se elige para cada persona en Equipo → Editar. Por hora y por día se usan los fichajes; si no fichó, se estima con su horario. En blanco: el empleado cobra el bruto menos aportes y el local paga además ${S.cfg.contrib}% de contribuciones.</p></div>`;
 }
 
 function V_mensajes(){
@@ -372,23 +401,99 @@ function V_inbox(){
   <div style="max-width:760px">${ms.map(m=>`<div class="msg ${m.para==='todos'?'':'p'}"><b>${esc(m.titulo)}</b> ${m.para==='todos'?'':'<span class="badge ok">Para vos</span>'}<br><span class="sm mut">${esc(fLabel(m.fecha))}${m.de_nombre?' · de '+esc(m.de_nombre):''}</span><p>${esc(m.texto)}</p></div>`).join('')||'<p class="mut">No hay mensajes.</p>'}</div>`;
 }
 function V_pagos(){
-  const l=liq(me),bl=me.tipo==='blanco',ap=S.cfg.aportes,pc=S.pagos[me.id+'|'+CUR];
-  const rows=meses().map(k=>{const p=S.pagos[me.id+'|'+k];return `<div class="li"><span><b>${mesLabel(k)}</b><br><span class="sm mut">${p?'Cobrado el '+esc(fLabel(p.fecha)):'Todavía no se pagó'}</span></span><span style="text-align:right"><b>${fmt(l.neto)}</b><br>${p?'<span class="badge ok">Pagado</span>':'<span class="badge pend">Pendiente</span>'}</span></div>`}).join('');
-  return `<div class="head"><div class="sp"><h1>Mis pagos</h1><p class="mut" style="margin:6px 0 0">${bl?'Trabajás en blanco (recibo de sueldo).':'Cobro acordado sin recibo.'} ${me.modo==='hora'?'Valor hora '+fmt(me.monto)+'.':''}</p></div></div>
-  <div class="result" style="margin-bottom:16px"><div><span>${mesLabel(CUR)} · ${pc?'ya cobraste':'te corresponde'}</span><b>${fmt(l.neto)}</b></div><div><span class="badge" style="background:#fff;color:var(--red)">${pc?'Pagado':'Pendiente'}</span></div></div>
+  const bl=me.tipo==='blanco',ap=S.cfg.aportes,cp=curPart(me),l=liq(me,null,cp),pc=S.pagos[me.id+'|'+cp];
+  const pers=meses().flatMap(k=>partes(me,k).reverse()).filter(p=>p<=cp||p.slice(0,7)<cp.slice(0,7));
+  const rows=pers.map(p=>{const pg=S.pagos[me.id+'|'+p],lk=liq(me,null,p);return `<div class="li"><span><b>${perLargo(p)}</b><br><span class="sm mut">${pg?'Cobrado el '+esc(fLabel(pg.fecha)):'Todavía no se pagó'} · ${esc(lk.txt)}</span></span><span style="text-align:right"><b>${fmt(lk.neto)}</b><br>${pg?'<span class="badge ok">Pagado</span>':'<span class="badge pend">Pendiente</span>'}</span></div>`}).join('');
+  const como={mensual:'sueldo mensual',hora:'por hora ('+fmt(me.monto)+' la hora)',dia:'por día trabajado ('+fmt(me.monto)+' el día)'}[me.modo]||'';
+  return `<div class="head"><div class="sp"><h1>Mis pagos</h1><p class="mut" style="margin:6px 0 0">${bl?'Trabajás en blanco (recibo de sueldo).':'Estás en período de prueba (cobro sin recibo).'} Cobrás ${como}, ${me.frecuencia==='quincenal'?'cada 15 días':'una vez por mes'}.</p></div></div>
+  <div class="result" style="margin-bottom:16px"><div><span>${perLargo(cp)} · ${pc?'ya cobraste':'te corresponde'+(l.real&&!pc?' hasta hoy':'')}</span><b>${fmt(l.neto)}</b></div><div><span class="badge" style="background:#fff;color:var(--red)">${pc?'Pagado':'Pendiente'}</span></div></div>
   <div class="grid g2" style="align-items:start"><div class="card"><h3>Cómo se calcula</h3>
-   ${me.modo==='hora'?`<div class="li"><span>${hsSem(me)} h por semana × 4,33 semanas × ${fmt(me.monto)}</span><b>${fmt(l.b)}</b></div>`:`<div class="li"><span>Sueldo ${bl?'bruto':'acordado'}</span><b>${fmt(l.b)}</b></div>`}
+   <div class="li"><span>${esc(l.txt)}</span><b>${fmt(l.b)}</b></div>
    ${bl?`<div class="li"><span>Jubilación (11%)</span><b>−${fmt(l.b*.11)}</b></div><div class="li"><span>PAMI (3%)</span><b>−${fmt(l.b*.03)}</b></div><div class="li"><span>Obra social (${Math.max(0,ap-14)}%)</span><b>−${fmt(l.b*Math.max(0,ap-14)/100)}</b></div>`:''}
    <div class="li"><span><b>A cobrar</b></span><b>${fmt(l.neto)}</b></div></div>
   <div class="card"><h3>Historial</h3>${rows}</div></div>`;
 }
+
 function V_datos(){
   return `<div class="head"><div class="sp"><h1>Mis datos</h1><p class="mut" style="margin:6px 0 0">Mantené tu contacto al día.</p></div></div>
   <div class="grid g2" style="align-items:start"><div class="card"><div class="li"><span class="mut">Nombre</span><b>${esc(me.nombre)}</b></div><div class="li"><span class="mut">Email</span><b>${esc(me.email)}</b></div><div class="li"><span class="mut">Puesto</span><b>${esc(me.puesto)}</b></div><div class="li"><span class="mut">Modalidad</span>${tipoB(me)}</div><div class="li"><span class="mut">Fecha de ingreso</span><b>${esc(fLabel(me.ingreso))}</b></div><div class="li"><span class="mut">Horas por semana</span><b>${hsSem(me)}</b></div></div>
   <form class="card grid" data-f="misdatos"><h3>Contacto</h3><label>Teléfono<input name="tel" value="${esc(me.tel)}" maxlength="40"></label><label>Contacto de emergencia<input name="emerg" value="${esc(me.emerg)}" maxlength="80" placeholder="Nombre y teléfono"></label><div><button class="btn red">Guardar</button></div></form></div>`;
 }
 
-const VIEWS={resumen:V_resumen,caja:V_caja,equipo:V_equipo,horarios:V_horarios,sueldos:V_sueldos,mensajes:V_mensajes,socios:V_socios,ajustes:V_ajustes,semana:V_semana,inbox:V_inbox,pagos:V_pagos,datos:V_datos};
+
+/* ---------- fichaje ---------- */
+const PEND='brigada-fichar';
+const QR_LIB='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',SCAN_LIB='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+const libs={};const loadScript=src=>libs[src]||(libs[src]=new Promise((ok,ko)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>{delete libs[src];ko(new Error('No se pudo cargar'))};document.head.appendChild(t)}));
+const hhmm=iso=>iso?new Date(iso).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false}):'—';
+const toInput=iso=>{if(!iso)return'';const d=new Date(iso);return ymd(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const abierto=f=>!f.salida&&Date.now()-new Date(f.entrada)<16*36e5;
+const qrURL=()=>APP_URL+'?fichar='+encodeURIComponent(L.qr_token||'');
+const tokenFrom=t=>{try{return new URL(t).searchParams.get('fichar')}catch(e){return /^[a-f0-9]{12,40}$/i.test(t)?t:null}};
+let scanner=null;
+async function stopScan(){if(scanner){const s=scanner;scanner=null;try{await s.stop()}catch(e){}try{s.clear()}catch(e){}}}
+function V_fichar(){
+  const mine=S.fich.filter(f=>f.miembro_id===me.id),op=mine.find(abierto);
+  return `<div class="head"><div class="sp"><h1>Fichar</h1><p class="mut" style="margin:6px 0 0">Escaneá el QR del local al llegar y al irte.</p></div></div>
+  <div class="result" style="margin-bottom:16px"><div><span>${op?'Estás trabajando desde':'Ahora'}</span><b>${op?hhmm(op.entrada):'Sin fichar'}</b></div><div>${op?'Al irte, escaneá de nuevo para marcar la salida.':'Al llegar, escaneá para marcar la entrada.'}</div></div>
+  <div class="grid g2" style="align-items:start"><div class="card grid"><button class="btn red" data-a="scan" style="min-height:56px;font-size:18px">Escanear QR</button>
+   <div id="reader" hidden style="border-radius:12px;overflow:hidden"></div>
+   <p class="note" style="margin:0">También podés apuntar la cámara del celular al QR: se abre Brigada y queda registrado. Necesita permiso de cámara y de ubicación.</p></div>
+  <div class="card"><h3>Tus últimos fichajes</h3>${mine.slice(0,12).map(f=>`<div class="li"><span>${esc(fLabel(ymd(new Date(f.entrada))))}<br><span class="sm mut">${hhmm(f.entrada)} a ${f.salida?hhmm(f.salida):(abierto(f)?'ahora':'sin salida')}</span></span><b>${f.salida?hsTxt(fDur(f)):''}</b></div>`).join('')||'<p class="mut">Todavía no fichaste.</p>'}</div></div>`;
+}
+function V_fichaje(){
+  const wd=(TODAY.getDay()+6)%7,st=staff().concat(S.users.filter(u=>u.rol==='socio'&&S.fich.some(f=>f.miembro_id===u.id)));
+  const hoy=S.fich.filter(f=>ymd(new Date(f.entrada))===HOY),now=S.fich.filter(abierto);
+  const rowsHoy=st.map(u=>{const t=(u.turnos||[])[wd]||'',fs=hoy.filter(f=>f.miembro_id===u.id),f=fs[fs.length-1];
+    let est='<span class="mut">Franco</span>';
+    if(f){const m=String(t).match(/^(\d{1,2}):(\d{2})/),d=new Date(f.entrada),tarde=m?d.getHours()*60+d.getMinutes()-(+m[1]*60+ +m[2]):0;
+      est=abierto(f)?(tarde>10?`<span class="badge pend">Llegó ${tarde} min tarde</span>`:'<span class="badge ok">Trabajando</span>'):'<span class="badge neu">Ya se fue</span>'}
+    else if(t)est='<span class="badge pend">No fichó</span>';
+    if(!t&&!f)return '';
+    return `<tr><td><b>${esc(u.nombre)}</b><br><span class="sm mut">${esc(u.puesto)}</span></td><td>${t?esc(t):'—'}</td><td class="n">${f?hhmm(f.entrada):'—'}</td><td class="n">${f&&f.salida?hhmm(f.salida):'—'}</td><td>${est}</td></tr>`}).join('');
+  const delMes=S.fich.filter(f=>ymd(new Date(f.entrada)).startsWith(mes));
+  const porPersona=st.map(u=>{const fs=delMes.filter(f=>f.miembro_id===u.id);return fs.length?`<tr><td><b>${esc(u.nombre)}</b></td><td class="n">${fs.length}</td><td class="n"><b>${hsTxt(sum(fs.map(fDur)))}</b></td><td class="n">${fs.filter(f=>!f.salida&&!abierto(f)).length||''}</td></tr>`:''}).join('');
+  return `<div class="head"><div class="sp"><h1>Fichaje</h1><p class="mut" style="margin:6px 0 0">${now.length} ${now.length===1?'persona trabajando':'personas trabajando'} ahora${now.length?': '+now.map(f=>esc(uName(f.miembro_id).split(' ')[0])).join(', '):''}</p></div><button class="btn ghost" data-a="editf" data-id="">Cargar a mano</button></div>
+  <div class="card"><h3>Hoy, ${esc(DIAS[wd].toLowerCase())}</h3>${rowsHoy?`<table class="stack"><thead><tr><th>Persona</th><th>Turno</th><th class="n">Entrada</th><th class="n">Salida</th><th>Estado</th></tr></thead><tbody>${rowsHoy}</tbody></table>`:'<p class="mut">Nadie tiene turno hoy.</p>'}</div>
+  <div class="grid g2" style="margin-top:16px;align-items:start">
+   <div class="card printqr" style="text-align:center"><h3>QR para pegar en el local</h3><p class="mut sm" style="margin:6px 0 12px">${esc(L.nombre)} · Escaneá para fichar entrada y salida</p><div id="qrbox" style="display:inline-block;padding:12px;background:#fff;border-radius:12px"></div>
+    <div class="row noprint" style="justify-content:center;margin-top:12px"><button class="btn s" data-a="printqr">Imprimir</button><button class="btn ghost s" data-a="newqr">Cambiar QR</button></div>
+    <p class="note noprint">Si alguien le saca foto al QR para fichar desde otro lado, la ubicación lo frena. "Cambiar QR" anula el anterior.</p></div>
+   <form class="card grid" data-f="ubic"><h3>Ubicación del local</h3>
+    <p style="margin:0">${L.lat!=null?`<span class="badge ok">Configurada</span> Solo se puede fichar dentro de ${L.radio} m del local.`:'<span class="badge pend">Sin configurar</span> Ahora se puede fichar desde cualquier lugar.'}</p>
+    <button type="button" class="btn red" data-a="setloc">Usar mi ubicación actual</button>
+    <p class="note" style="margin:0">Hacelo parado dentro del local, con el celular.</p>
+    <label>Radio permitido (metros)<input type="number" name="radio" min="30" max="2000" value="${+L.radio||150}"></label><div><button class="btn ghost s">Guardar radio</button></div></form>
+  </div>
+  <div class="card" style="margin-top:16px"><div class="row"><h3 class="sp">Horas fichadas</h3>${mesSel().replace('<select','<select style="width:auto"')}</div>
+   ${porPersona?`<table class="stack"><thead><tr><th>Persona</th><th class="n">Turnos</th><th class="n">Horas</th><th class="n">Sin salida</th></tr></thead><tbody>${porPersona}</tbody></table>`:'<p class="mut">Sin fichajes este mes.</p>'}
+   ${delMes.length?`<details style="margin-top:12px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Ver y corregir cada fichaje</summary>${delMes.map(f=>`<div class="li"><span><b>${esc(uName(f.miembro_id))}</b> · ${esc(fLabel(ymd(new Date(f.entrada))))}<br><span class="sm mut">${hhmm(f.entrada)} a ${f.salida?hhmm(f.salida):(abierto(f)?'ahora':'sin salida')}${f.manual?' · cargado a mano':''}</span></span><span class="row"><b>${f.salida?hsTxt(fDur(f)):''}</b><button class="btn ghost s" data-a="editf" data-id="${esc(f.id)}">Corregir</button></span></div>`).join('')}</details>`:''}
+   <p class="note">Para quienes cobran por hora o por día, el sueldo se calcula con estos fichajes. Si no fichan, se estima con el horario semanal.</p></div>`;
+}
+function drawQR(){const b=$('#qrbox');if(!b||!L.qr_token)return;loadScript(QR_LIB).then(()=>{const x=$('#qrbox');if(!x)return;x.innerHTML='';new QRCode(x,{text:qrURL(),width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}).catch(()=>{b.textContent='No se pudo generar el QR. Revisá la conexión.'})}
+function openFich(id){
+  const f=S.fich.find(x=>x.id===id)||{id:'',miembro_id:'',entrada:new Date().toISOString(),salida:null};
+  $('#sheet').innerHTML=`<form class="grid" data-f="fich" data-id="${esc(f.id)}"><div class="row"><h2 class="sp">${f.id?'Corregir fichaje':'Cargar fichaje a mano'}</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div>
+   ${f.id?`<p style="margin:0"><b>${esc(uName(f.miembro_id))}</b></p>`:`<label>Persona<select name="miembro" required>${S.users.map(u=>`<option value="${esc(u.id)}">${esc(u.nombre)}</option>`).join('')}</select></label>`}
+   <div class="fr"><label>Entrada<input type="datetime-local" name="entrada" value="${toInput(f.entrada)}" required></label><label>Salida<input type="datetime-local" name="salida" value="${toInput(f.salida)}"></label></div>
+   <div class="row"><button class="btn red">Guardar</button>${f.id?'<span class="sp"></span><button type="button" class="btn link" data-a="delf" data-id="'+esc(f.id)+'">Borrar fichaje</button>':''}</div></form>`;
+  $('#modal').hidden=false;
+}
+function showFicha(r){
+  let h;
+  if(r.wait)h=`<div style="text-align:center;padding:20px"><h2>Registrando…</h2><p class="mut">Buscando tu ubicación</p></div>`;
+  else if(r.error)h=`<div style="text-align:center"><div class="result" style="justify-content:center;background:var(--ink);color:var(--bg)"><div><span>No se pudo fichar</span></div></div><p style="font-size:18px">${esc(r.error)}</p><button class="btn red" data-a="close">Entendido</button></div>`;
+  else{const sal=r.tipo==='salida';h=`<div style="text-align:center"><div class="result" style="justify-content:center;${sal?'background:var(--teal)':''}"><div><span>${sal?'Salida registrada':'Entrada registrada'}</span><b>${hhmm(r.hora)}</b></div></div><p style="font-size:18px;margin:16px 0">${sal?'¡Gracias, '+esc(String(r.nombre).split(' ')[0])+'! Trabajaste '+hsTxt((new Date(r.hora)-new Date(r.entrada))/36e5)+'.':'¡Buen turno, '+esc(String(r.nombre).split(' ')[0])+'!'}</p><button class="btn" data-a="close">Listo</button></div>`}
+  $('#sheet').innerHTML=h;$('#modal').hidden=false;
+}
+async function doFichar(tok){
+  showFicha({wait:true});
+  const pos=await new Promise(res=>{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(p=>res(p.coords),()=>res(null),{enableHighAccuracy:true,timeout:12000,maximumAge:0})});
+  const{data,error}=await sb.rpc('fichar',{p_token:tok,p_lat:pos?pos.latitude:null,p_lng:pos?pos.longitude:null});
+  if(error)return showFicha({error:traducir(error.message)});
+  await reloadFich();if(screen==='app')render();showFicha(data);
+}
+const VIEWS={fichar:V_fichar,fichaje:V_fichaje,resumen:V_resumen,caja:V_caja,equipo:V_equipo,horarios:V_horarios,sueldos:V_sueldos,mensajes:V_mensajes,socios:V_socios,ajustes:V_ajustes,semana:V_semana,inbox:V_inbox,pagos:V_pagos,datos:V_datos};
 function render(){
   const root=$('#root');
   if(screen==='loading'){root.innerHTML=V_loading();return}
@@ -399,14 +504,15 @@ function render(){
   const meBox=`<div class="me">${av}<span class="sp who2"><b class="sm">${esc(me.nombre)}</b><br><span class="sm mut">${esc(me.puesto)}</span></span><button class="btn link s" data-a="logout">Salir</button></div>`;
   const sw=mems.length>1?`<select data-ch="local" aria-label="Cambiar de local" style="margin:0 0 14px">${mems.map(m=>`<option value="${esc(m.local_id)}"${m.local_id===L.id?' selected':''}>${esc(m.locales.nombre)}</option>`).join('')}</select>`:`<div class="local">${esc(L.nombre)}</div>`;
   root.innerHTML=`<div class="app"><aside class="side"><div class="top"><div class="brand">Brigada</div>${meBox}</div>${sw}<nav class="nav">${nav.map(([k,t])=>`<button class="${k===view?'on':''}" data-a="nav" data-id="${k}">${t}</button>`).join('')}</nav>${meBox}</aside><main id="main">${VIEWS[view]()}</main></div>`;
+  if(view==='fichaje')drawQR();
 }
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
-const close=()=>{$('#modal').hidden=true};
+const close=()=>{$('#modal').hidden=true;if(screen==='app'&&(view==='fichar'||view==='fichaje'))render()};
 
 function simHTML(f){
   const u={modo:f.modo.value,monto:+f.monto.value||0,turnos:(S.users.find(x=>x.id===f.dataset.id)||{}).turnos||[]};
   const a=liq(u,'informal'),b=liq(u,'blanco');
-  return `<b>Informal vs. en blanco</b><div class="li"><span>Costo para el local</span><b>${fmt(a.costo)} → ${fmt(b.costo)}</b></div><div class="li"><span>Cobra el empleado (mismo bruto)</span><b>${fmt(a.neto)} → ${fmt(b.neto)}</b></div><div class="li"><span>Diferencia mensual para el local</span><b>+${fmt(b.costo-a.costo)}</b></div>`;
+  return `<b>Período de prueba vs. en blanco (por mes, estimado)</b><div class="li"><span>Costo para el local</span><b>${fmt(a.costo)} → ${fmt(b.costo)}</b></div><div class="li"><span>Cobra el empleado (mismo bruto)</span><b>${fmt(a.neto)} → ${fmt(b.neto)}</b></div><div class="li"><span>Diferencia mensual para el local</span><b>+${fmt(b.costo-a.costo)}</b></div>`;
 }
 function openUser(id){
   const u=S.users.find(x=>x.id===id)||{id:'',nombre:'',email:'',puesto:'Mozo/a',rol:'empleado',tipo:'informal',modo:'mensual',monto:0,tel:'',ingreso:HOY,user_id:null};
@@ -416,12 +522,13 @@ function openUser(id){
   $('#sheet').innerHTML=`<form class="grid" data-f="user" data-id="${esc(u.id)}"><div class="row"><h2 class="sp">${u.id?'Editar persona':'Nueva persona'}</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div>
    <div class="fr"><label>Nombre y apellido<input name="nombre" value="${esc(u.nombre)}" required maxlength="80"></label><label>Email (con este entra a la app)<input type="email" name="email" value="${esc(u.email)}" required ${u.user_id?'readonly':''}></label></div>
    <div class="fr"><label>Puesto<select name="puesto">${o(PUESTOS.map(p=>[p,p]),u.puesto)}</select></label><label>Acceso a la app<select name="rol" ${self?'disabled':''}>${o(roles,u.rol)}</select></label></div>
-   <div class="fr"><label>Modalidad<select name="tipo">${o([['blanco','En blanco'],['informal','Informal']],u.tipo)}</select></label><label>Forma de pago<select name="modo">${o([['mensual','Sueldo mensual'],['hora','Por hora']],u.modo)}</select></label><label>Monto (bruto)<input type="number" name="monto" min="0" value="${+u.monto||0}"></label></div>
+   <div class="fr"><label>Modalidad<select name="tipo">${o([['blanco','En blanco'],['informal','Período de prueba']],u.tipo)}</select></label></div>
+   <div class="fr"><label>Cómo se calcula<select name="modo">${o([['mensual','Sueldo mensual'],['hora','Por hora trabajada'],['dia','Por día trabajado']],u.modo)}</select></label><label><span id="mlabel">${{mensual:'Sueldo mensual (bruto)',hora:'Valor de la hora',dia:'Valor del día'}[u.modo]||'Monto'}</span><input type="number" name="monto" min="0" value="${+u.monto||0}"></label><label>Cada cuánto se paga<select name="frecuencia">${o([['mensual','Una vez por mes'],['quincenal','Cada 15 días']],u.frecuencia||'mensual')}</select></label></div>
    <div class="fr"><label>Teléfono<input name="tel" value="${esc(u.tel)}" maxlength="40"></label><label>Fecha de ingreso<input type="date" name="ingreso" value="${esc(u.ingreso||HOY)}"></label></div>
    <div class="card" id="sim"></div>
    ${u.id&&!u.user_id?`<p class="note" style="margin:0">Todavía no creó su cuenta. Mandale el link de la app y pedile que se registre con <b>${esc(u.email)}</b>.</p>`:''}
    <div class="row"><button class="btn red">Guardar</button>${u.id&&!self?`<span class="sp"></span><button type="button" class="btn link" data-a="delu" data-id="${esc(u.id)}">Dar de baja</button>`:''}</div></form>`;
-  const f=$('#sheet form');$('#sim').innerHTML=simHTML(f);f.addEventListener('input',()=>{$('#sim').innerHTML=simHTML(f)});
+  const f=$('#sheet form');$('#sim').innerHTML=simHTML(f);f.addEventListener('input',()=>{$('#sim').innerHTML=simHTML(f);$('#mlabel').textContent={mensual:'Sueldo mensual (bruto)',hora:'Valor de la hora',dia:'Valor del día'}[f.modo.value]});
   $('#modal').hidden=false;f.nombre.focus();
 }
 const twoStep=(t,go)=>{if(t.dataset.c)return go();t.dataset.c=1;t.textContent='Tocá de nuevo para confirmar'};
@@ -431,20 +538,38 @@ const ACT={
   forgot:async()=>{const em=($('#a-email')||{}).value;if(!em)return toast('Escribí tu email arriba');const{error}=await sb.auth.resetPasswordForEmail(em.trim(),{redirectTo:APP_URL});toast(error?traducir(error.message):'Te mandamos un email para cambiar la contraseña')},
   retry:()=>afterLogin(),
   logout:async()=>{await sb.auth.signOut();session=null;me=null;L=null;mems=[];authMode='login';authMsg='';screen='auth';render()},
-  nav:id=>{view=id;render();scrollTo(0,0)},
+  nav:async id=>{await stopScan();view=id;render();scrollTo(0,0)},
+  scan:async()=>{const box=$('#reader');if(!box)return;box.hidden=false;
+    try{await loadScript(SCAN_LIB)}catch(e){box.hidden=true;return toast('No se pudo cargar el lector. Revisá la conexión.')}
+    await stopScan();scanner=new Html5Qrcode('reader');
+    try{await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230}},async txt=>{await stopScan();box.hidden=true;const tk=tokenFrom(txt);if(!tk)return toast('Ese QR no es el de Brigada');doFichar(tk)},()=>{})}
+    catch(e){await stopScan();box.hidden=true;toast('No se pudo abrir la cámara. Dale permiso o escaneá con la cámara del celular.')}},
+  printqr:()=>{try{window.print()}catch(e){toast('Sacale captura al QR e imprimila')}},
+  newqr:(id,t)=>twoStep(t,async()=>{const a=new Uint8Array(9);crypto.getRandomValues(a);const tk=[...a].map(x=>x.toString(16).padStart(2,'0')).join('');await q(sb.from('locales').update({qr_token:tk}).eq('id',L.id),'QR nuevo listo. Imprimilo y reemplazá el anterior.');L.qr_token=tk;render()}),
+  setloc:()=>{if(!navigator.geolocation)return toast('Este dispositivo no tiene ubicación');toast('Buscando ubicación…');
+    navigator.geolocation.getCurrentPosition(async p=>{const c=p.coords;try{await q(sb.from('locales').update({lat:c.latitude,lng:c.longitude}).eq('id',L.id),'Ubicación guardada (precisión '+Math.round(c.accuracy)+' m)');L.lat=c.latitude;L.lng=c.longitude;render()}catch(e){}},
+      ()=>toast('No se pudo obtener la ubicación. Dale permiso al navegador.'),{enableHighAccuracy:true,timeout:15000,maximumAge:0})},
+  editf:id=>openFich(id),
+  delf:(id,t)=>twoStep(t,async()=>{await q(sb.from('fichajes').delete().eq('id',id),'Fichaje borrado');S.fich=S.fich.filter(f=>f.id!==id);close();render()}),
   tab:id=>{cajaTab=id;render()},
   copy:async()=>{try{await navigator.clipboard.writeText(APP_URL);toast('Link copiado')}catch(e){toast('Copiá el link a mano: '+APP_URL)}},
   delv:(id,t)=>twoStep(t,async()=>{await q(sb.from('ventas').delete().eq('id',id),'Venta borrada');S.ventas=S.ventas.filter(v=>v.id!==id);render()}),
   delg:(id,t)=>twoStep(t,async()=>{await q(sb.from('gastos').delete().eq('id',id),'Gasto borrado');S.gastos=S.gastos.filter(v=>v.id!==id);render()}),
   delm:(id,t)=>twoStep(t,async()=>{await q(sb.from('mensajes').delete().eq('id',id),'Mensaje borrado');S.msgs=S.msgs.filter(v=>v.id!==id);render()}),
   delr:(id,t)=>twoStep(t,async()=>{await q(sb.from('retiros').delete().eq('id',id),'Retiro borrado');S.retiros=S.retiros.filter(v=>v.id!==id);render()}),
-  pay:async id=>{const d=await q(sb.from('pagos').insert({local_id:L.id,miembro_id:id,periodo:mes,fecha:HOY}).select().single(),'Marcado como pagado');S.pagos[id+'|'+mes]=d;render()},
-  unpay:async id=>{await q(sb.from('pagos').delete().eq('miembro_id',id).eq('periodo',mes));delete S.pagos[id+'|'+mes];render()},
+  pay:async(id,t)=>{const p=t.dataset.p||mes;const d=await q(sb.from('pagos').insert({local_id:L.id,miembro_id:id,periodo:p,fecha:HOY}).select().single(),'Marcado como pagado');S.pagos[id+'|'+p]=d;render()},
+  unpay:async(id,t)=>{const p=t.dataset.p||mes;await q(sb.from('pagos').delete().eq('miembro_id',id).eq('periodo',p));delete S.pagos[id+'|'+p];render()},
   edit:id=>openUser(id),
   close,
   delu:(id,t)=>twoStep(t,async()=>{await q(sb.from('miembros').update({activo:false}).eq('id',id),'Persona dada de baja');S.users=S.users.filter(u=>u.id!==id);close();render()})
 };
 const FORM={
+  ubic:async d=>{const r=Math.max(30,Math.min(2000,+d.get('radio')||150));await q(sb.from('locales').update({radio:r}).eq('id',L.id),'Radio guardado');L.radio=r;render()},
+  fich:async(d,f)=>{const id=f.dataset.id,en=d.get('entrada'),sa=d.get('salida');const row={entrada:new Date(en).toISOString(),salida:sa?new Date(sa).toISOString():null};
+    if(row.salida&&row.salida<=row.entrada)return toast('La salida tiene que ser después de la entrada');
+    if(id){const r=await q(sb.from('fichajes').update(row).eq('id',id).select().single(),'Fichaje corregido');S.fich=S.fich.map(x=>x.id===id?r:x)}
+    else{const r=await q(sb.from('fichajes').insert({...row,local_id:L.id,miembro_id:d.get('miembro'),manual:true}).select().single(),'Fichaje cargado');S.fich.unshift(r);S.fich.sort((a,b)=>b.entrada.localeCompare(a.entrada))}
+    close()},
   auth:async d=>{const email=String(d.get('email')).trim(),password=String(d.get('password'));
     if(authMode==='login'){const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)return toast(traducir(error.message));session=data.session;return afterLogin()}
     const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:APP_URL}});if(error)return toast(traducir(error.message));
@@ -461,7 +586,7 @@ const FORM={
     await q(sb.from('locales').update({nombre,cfg:c}).eq('id',L.id),'Ajustes guardados');S.cfg=c;L.nombre=nombre;const m=mems.find(x=>x.local_id===L.id);if(m)m.locales.nombre=nombre;render()},
   misdatos:async d=>{const tel=d.get('tel'),emerg=d.get('emerg');await q(sb.rpc('actualizar_mis_datos',{p_miembro:me.id,p_tel:tel,p_emerg:emerg}),'Datos actualizados');me.tel=tel;me.emerg=emerg},
   user:async(d,f)=>{const id=f.dataset.id,old=S.users.find(u=>u.id===id);
-    const row={nombre:String(d.get('nombre')).trim(),email:String(d.get('email')).trim().toLowerCase(),puesto:d.get('puesto'),rol:d.get('rol')||(old&&old.rol)||'empleado',tipo:d.get('tipo'),modo:d.get('modo'),monto:+d.get('monto')||0,tel:d.get('tel')||null,ingreso:d.get('ingreso')||HOY};
+    const row={nombre:String(d.get('nombre')).trim(),email:String(d.get('email')).trim().toLowerCase(),puesto:d.get('puesto'),rol:d.get('rol')||(old&&old.rol)||'empleado',tipo:d.get('tipo'),modo:d.get('modo'),frecuencia:d.get('frecuencia')||'mensual',monto:+d.get('monto')||0,tel:d.get('tel')||null,ingreso:d.get('ingreso')||HOY};
     if(row.rol==='socio')row.puesto='Socio/a';
     if(id){const r=await q(sb.from('miembros').update(row).eq('id',id).select().single(),'Guardado');const i=S.users.findIndex(u=>u.id===id);S.users[i]=normU(r);if(id===me.id)me=S.users[i]}
     else{row.local_id=L.id;const r=await q(sb.from('miembros').insert(row).select().single(),'Agregado. Mandale el link de la app para que cree su cuenta.');S.users.push(normU(r));S.users.sort((a,b)=>a.nombre.localeCompare(b.nombre))}
@@ -477,6 +602,7 @@ document.addEventListener('change',async e=>{const t=e.target;
     const nt=u.turnos.slice();nt[+t.dataset.i]=v;try{await q(sb.from('miembros').update({turnos:nt}).eq('id',u.id),'Horario guardado');u.turnos=nt;const h=document.getElementById('hs-'+u.id);if(h)h.textContent=hsSem(u)}catch(err){t.value=u.turnos[+t.dataset.i]}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
+{const tk=new URLSearchParams(location.search).get('fichar');if(tk){try{sessionStorage.setItem(PEND,tk)}catch(e){}history.replaceState(null,'',location.pathname)}}
 sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){session=s;authMode='reset';screen='auth';render()}});
 (async()=>{render();
   const{data}=await sb.auth.getSession();session=data.session;
