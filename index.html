@@ -99,6 +99,9 @@ main{padding:clamp(20px,3vw,40px);max-width:1240px;width:100%}
 .who .auth{grid-template-columns:minmax(0,1fr)}.who .grid.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));max-width:900px}.who .grid.g2 .auth{max-width:none}.who .grid.auth{grid-template-columns:minmax(0,1fr)}
 code{overflow-wrap:anywhere;font-size:14px}
 button:disabled{opacity:.6;cursor:wait}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.sus{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-radius:12px;margin-bottom:18px;background:var(--pan)}
+.sus.warn{background:var(--redsoft);color:var(--redink)}
 #reader video{border-radius:12px}
 @media print{body *{visibility:hidden}.printqr,.printqr *{visibility:visible}.printqr{position:absolute;inset:0;background:#fff;color:#000}.printqr .noprint{display:none}.printqr h3{font-size:32px}}
 </style>
@@ -132,6 +135,7 @@ const ini=n=>String(n||'?').split(' ').filter(Boolean).map(w=>w[0]).slice(0,2).j
 const tot=v=>(+v.efectivo||0)+(+v.tarjeta||0)+(+v.qr||0);
 const APP_URL=location.origin+location.pathname;
 
+let CFGB={precio:'',link_pago:'',whatsapp:'',dias_prueba:30,dias_gracia:7},SUPER=false,ADM=[],admBack='onb';
 let session=null,mems=[],me=null,L=null,screen='loading',view='',mes=CUR,cajaTab='ventas',authMode='login',authMsg='';
 let S={cfg:{...CFG0},users:[],ventas:[],gastos:[],pagos:{},retiros:[],msgs:[]};
 const isG=()=>!!me&&(me.rol==='socio'||me.rol==='admin'),isS=()=>!!me&&me.rol==='socio';
@@ -156,7 +160,8 @@ const normM=m=>({...m,fecha:ymd(new Date(m.creado_en)),para:m.para||'todos'});
 async function afterLogin(){
   screen='loading';render();
   try{await sb.rpc('vincular_miembro')}catch(e){}
-  const{data,error}=await sb.from('miembros').select('*, locales(id,nombre,ciudad,cfg,qr_token,lat,lng,radio)').eq('user_id',session.user.id).eq('activo',true);
+  try{const r=await sb.rpc('es_superadmin');SUPER=!!r.data}catch(e){SUPER=false}
+  const{data,error}=await sb.from('miembros').select('*, locales(id,nombre,ciudad,cfg,qr_token,lat,lng,radio,prueba_hasta,pagado_hasta)').eq('user_id',session.user.id).eq('activo',true);
   if(error)toast(traducir(error.message));
   mems=(data||[]).filter(m=>m.locales);
   if(!mems.length){screen='onb';render();return}
@@ -236,20 +241,95 @@ function bal(k){
 }
 
 /* ---------- pantallas de acceso ---------- */
+/* ---------- suscripción ---------- */
+async function loadCfg(){try{const{data}=await sb.from('brigada_config').select('*').eq('id',1).maybeSingle();if(data)CFGB={...CFGB,...data}}catch(e){}}
+const dDiff=(a,b)=>Math.round((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5);
+const safeUrl=u=>/^https?:\/\//i.test(String(u||'').trim())?String(u).trim():'';
+const waURL=t=>{const n=String(CFGB.whatsapp||'').replace(/\D/g,'');return n?'https://wa.me/'+n+'?text='+encodeURIComponent(t):''};
+function estadoSus(l){
+  const p=l&&l.prueba_hasta,pg=l&&l.pagado_hasta,gr=+CFGB.dias_gracia||7;
+  if(pg&&pg>=HOY)return{e:'activo',hasta:pg,dias:dDiff(pg,HOY)};
+  if(p&&p>=HOY)return{e:'prueba',hasta:p,dias:dDiff(p,HOY)};
+  if(!p&&!pg)return{e:'prueba',hasta:HOY,dias:0};
+  const v=[p,pg].filter(Boolean).sort().pop(),atras=dDiff(HOY,v);
+  return{e:atras<=gr?'gracia':'vencido',hasta:v,dias:gr-atras,pago:!!pg};
+}
+const precioTxt=()=>CFGB.precio?`${esc(CFGB.precio)} por mes`:'la cuota mensual';
+function payButtons(){
+  const lp=safeUrl(CFGB.link_pago),wa=waURL('Hola, quiero activar la suscripción de Brigada para '+(L?L.nombre:'mi local')+'.');
+  return `${lp?`<a class="btn red s" href="${esc(lp)}" target="_blank" rel="noopener">Pagar suscripción</a>`:''}${wa?`<a class="btn ghost s" href="${esc(wa)}" target="_blank" rel="noopener">${lp?'Avisar que pagué':'Escribinos por WhatsApp'}</a>`:''}`;
+}
+function susBanner(){
+  if(!L||!isS())return '';const st=estadoSus(L);
+  if(st.e==='prueba')return `<div class="sus"><span class="sp">Prueba gratis: te ${st.dias===1?'queda <b>1 día</b>':'quedan <b>'+st.dias+' días</b>'} (hasta el ${esc(fLabel(st.hasta))}). Después, ${precioTxt()}.</span>${payButtons()}</div>`;
+  if(st.e==='gracia')return `<div class="sus warn"><span class="sp"><b>Tu ${st.pago?'suscripción venció':'prueba gratis terminó'} el ${esc(fLabel(st.hasta))}.</b> Pagá ${precioTxt()} para seguir usando Brigada: en ${Math.max(st.dias,0)} ${st.dias===1?'día':'días'} se pausa el acceso.</span>${payButtons()}</div>`;
+  if(st.e==='activo'&&st.dias<=5)return `<div class="sus"><span class="sp">Tu suscripción vence el ${esc(fLabel(st.hasta))}.</span>${payButtons()}</div>`;
+  return '';
+}
+function V_lock(){
+  const st=estadoSus(L),own=isS();
+  return HERO(own?`Tu ${st.pago?'suscripción':'prueba gratis'} terminó.`:`El acceso a ${esc(L.nombre)} está pausado.`)+`<section class="who"><div class="card grid auth">
+   <h2>${esc(L.nombre)}</h2>
+   ${own?`<p style="margin:0">Tus datos están guardados. Pagá ${precioTxt()} y seguí usando Brigada con todo tu equipo.</p><p class="mut" style="margin:0">Después de pagar, avisanos y lo activamos en el día.</p><div class="row">${payButtons()}</div>`:`<p style="margin:0">Avisale al dueño del local para que active la suscripción. Tus datos y fichajes están guardados.</p>`}
+   <div class="row">${mems.length>1?`<select data-ch="local" aria-label="Cambiar de local" style="width:auto">${mems.map(m=>`<option value="${esc(m.local_id)}"${m.local_id===L.id?' selected':''}>${esc(m.locales.nombre)}</option>`).join('')}</select>`:''}<button class="btn ghost" data-a="logout">Salir</button></div>
+  </div></section>`;
+}
+function infoCard(){
+  const wa=waURL('Hola, quiero saber más sobre Brigada para mi local.');
+  const f=['Ventas, gastos y resultado del mes','Sueldos por mes, hora o día, mensual o quincenal','Horarios y fichaje con QR','Mensajes al equipo','Cada persona ve solo lo suyo'];
+  return `<div class="card grid auth"><h2>Primer mes gratis</h2><p style="margin:0">Probala en tu local sin pagar nada${CFGB.precio?`. Después, ${esc(CFGB.precio)} por mes`:''}. No hace falta tarjeta para empezar: tocá <b>Crear cuenta</b> y registrá tu local.</p>
+   <div>${f.map(x=>`<div class="li" style="justify-content:flex-start;gap:10px"><span style="color:var(--teal);font-weight:700">✓</span><span>${x}</span></div>`).join('')}</div>
+   <div class="row"><a class="btn red" href="demo.html">Ver la demo</a>${wa?`<a class="btn ghost" href="${esc(wa)}" target="_blank" rel="noopener">Consultar por WhatsApp</a>`:''}</div></div>`;
+}
+
+/* ---------- panel Brigada (solo administradores de Brigada) ---------- */
+async function openAdmin(back){admBack=back||admBack;screen='loading';render();await loadCfg();try{ADM=await q(sb.rpc('admin_locales'))||[]}catch(e){ADM=[]}screen='admin';render()}
+const pnum=t=>+String(t||'').replace(/[^\d,]/g,'').replace(',','.')||0;
+function V_admin(){
+  const rows=ADM.map(l=>({...l,st:estadoSus(l)}));
+  const cnt=k=>rows.filter(r=>r.st.e===k).length,pag=cnt('activo');
+  const badge=st=>({activo:`<span class="badge ok">Pagando hasta ${esc(fLabel(st.hasta))}</span>`,prueba:`<span class="badge neu">Prueba hasta ${esc(fLabel(st.hasta))}</span>`,gracia:`<span class="badge pend">Venció ${esc(fLabel(st.hasta))}</span>`,vencido:`<span class="badge pend">Pausado desde ${esc(fLabel(st.hasta))}</span>`})[st.e];
+  return `<div class="head"><div class="sp"><h1>Panel Brigada</h1><p class="mut" style="margin:6px 0 0">Todos los locales registrados y sus suscripciones. Solo lo ves vos.</p></div><button class="btn ghost" data-a="admreload">Actualizar</button></div>
+  <div class="kpis" style="margin-bottom:16px">
+   <div class="card kpi"><span class="mut sm">Locales</span><b>${rows.length}</b></div>
+   <div class="card kpi"><span class="mut sm">En prueba</span><b>${cnt('prueba')}</b></div>
+   <div class="card kpi"><span class="mut sm">Pagando</span><b>${pag}</b></div>
+   <div class="card kpi"><span class="mut sm">Vencidos o pausados</span><b>${cnt('gracia')+cnt('vencido')}</b></div>
+   <div class="card kpi"><span class="mut sm">Ingreso mensual</span><b>${pnum(CFGB.precio)?fmt(pag*pnum(CFGB.precio)):'—'}</b></div>
+  </div>
+  <div class="card"><div class="scroll"><table class="stack"><thead><tr><th style="min-width:170px">Local</th><th>Dueño</th><th class="n">Equipo</th><th>Última venta</th><th>Estado</th><th></th></tr></thead><tbody>
+  ${rows.map(l=>{const wa=l.duenio_tel?'https://wa.me/'+String(l.duenio_tel).replace(/\D/g,''):'';return `<tr><td><b>${esc(l.nombre)}</b><br><span class="sm mut">${esc(l.ciudad||'')} · desde ${esc(fLabel(String(l.creado_en).slice(0,10)))}</span></td><td>${esc(l.duenio||'—')}<br><span class="sm mut">${esc(l.duenio_email||'')}${l.duenio_tel?' · '+esc(l.duenio_tel):''}</span></td><td class="n">${l.empleados}</td><td>${l.ultima_venta?esc(fLabel(l.ultima_venta)):'<span class="mut">Sin cargas</span>'}</td><td>${badge(l.st)}</td><td class="n"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn s" data-a="apago" data-id="${esc(l.id)}">Pagó 1 mes</button><button class="btn ghost s" data-a="afechas" data-id="${esc(l.id)}">Fechas</button></div></td></tr>`}).join('')||'<tr><td colspan="6" class="mut">Todavía no hay locales registrados.</td></tr>'}
+  </tbody></table></div>
+  <p class="note">"Pagó 1 mes" suma un mes desde el último vencimiento, o desde que termina la prueba si todavía está en prueba. Con "Fechas" corregís a mano.</p></div>
+  <form class="card grid" data-f="bcfg" style="margin-top:16px;max-width:760px"><h3>Configuración del servicio</h3>
+   <div class="fr"><label>Precio por mes (como se muestra)<input name="precio" value="${esc(CFGB.precio||'')}" placeholder="$ 30.000"></label><label>WhatsApp de Brigada (con código de país)<input name="whatsapp" value="${esc(CFGB.whatsapp||'')}" placeholder="5493511234567" inputmode="tel"></label></div>
+   <label>Link de pago de Mercado Pago (suscripción)<input name="link_pago" value="${esc(CFGB.link_pago||'')}" placeholder="https://www.mercadopago.com.ar/subscriptions/checkout?..."></label>
+   <div class="fr"><label>Días de prueba gratis<input type="number" name="dias_prueba" min="0" max="365" value="${+CFGB.dias_prueba||30}"></label><label>Días de gracia antes de pausar<input type="number" name="dias_gracia" min="0" max="60" value="${+CFGB.dias_gracia||7}"></label></div>
+   <p class="note" style="margin:0">Los días de prueba valen para los locales que se registren desde ahora.</p>
+   <div><button class="btn red">Guardar configuración</button></div></form>`;
+}
+function openFechas(id){
+  const l=ADM.find(x=>x.id===id);if(!l)return;
+  $('#sheet').innerHTML=`<form class="grid" data-f="afechas" data-id="${esc(l.id)}"><div class="row"><h2 class="sp">${esc(l.nombre)}</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div>
+   <div class="fr"><label>Prueba gratis hasta<input type="date" name="prueba" value="${esc(l.prueba_hasta||'')}" required></label><label>Pagado hasta (vacío = no pagó)<input type="date" name="pagado" value="${esc(l.pagado_hasta||'')}"></label></div>
+   <div><button class="btn red">Guardar fechas</button></div></form>`;
+  $('#modal').hidden=false;
+}
+
 const HERO=t=>`<section class="hero"><h1>Brigada</h1><p>${t}</p></section>`;
 function V_loading(){return `<div style="display:grid;place-items:center;min-height:100vh"><div style="text-align:center"><div class="brand" style="font-size:40px">Brigada</div><p class="mut">Cargando…</p></div></div>`}
 function V_auth(){
   if(authMode==='reset')return HERO('Elegí una contraseña nueva.')+`<section class="who"><form class="card grid auth" data-f="newpass"><h2>Nueva contraseña</h2><label>Contraseña nueva<input type="password" name="password" minlength="6" required autocomplete="new-password"></label><div><button class="btn red">Guardar y entrar</button></div></form></section>`;
   const lg=authMode==='login';
   return HERO('Ventas, gastos, sueldos, horarios y mensajes de tu local gastronómico. Cada persona del equipo entra con su usuario y ve lo que le corresponde.')+
-  `<section class="who"><form class="card grid auth" data-f="auth">
+  `<section class="who"><div class="grid g2" style="align-items:start"><form class="card grid auth" data-f="auth">
    <div class="tabs"><button type="button" class="${lg?'on':''}" data-a="amode" data-id="login">Entrar</button><button type="button" class="${lg?'':'on'}" data-a="amode" data-id="signup">Crear cuenta</button></div>
    ${authMsg?`<p class="msg p" style="margin:0">${esc(authMsg)}</p>`:''}${(()=>{try{return sessionStorage.getItem(PEND)}catch(e){return null}})()?'<p class="msg" style="margin:0">Entrá con tu cuenta y se registra tu fichaje.</p>':''}
    <label>Email<input type="email" name="email" id="a-email" required autocomplete="email"></label>
    <label>Contraseña<input type="password" name="password" minlength="6" required autocomplete="${lg?'current-password':'new-password'}"></label>
    <div class="row"><button class="btn red">${lg?'Entrar':'Crear cuenta'}</button><span class="sp"></span>${lg?'<button type="button" class="btn link" data-a="forgot">Olvidé mi contraseña</button>':''}</div>
    <p class="note" style="margin:0">${lg?'Si tu encargado te agregó al equipo, creá tu cuenta con ese mismo email.':'Dueños: después de crear la cuenta vas a poder registrar tu local. Empleados: usá el email con el que te agregaron.'}</p>
-  </form></section>`;
+  </form>${infoCard()}</div></section>`;
 }
 function V_onb(){
   return HERO('Tu cuenta todavía no está en ningún local.')+`<section class="who"><div class="grid g2" style="align-items:start">
@@ -260,7 +340,7 @@ function V_onb(){
    <div><button class="btn red">Crear mi local</button></div></form>
   <div class="card grid auth"><h2>Soy parte de un equipo</h2><p style="margin:0">Pedile al encargado de tu local que te agregue en <b>Equipo</b> con este email:</p><p style="margin:0"><b>${esc(session.user.email)}</b></p><p class="mut" style="margin:0">Cuando te agregue, tocá Reintentar.</p>
    <div class="row"><button class="btn" data-a="retry">Reintentar</button><button class="btn ghost" data-a="logout">Salir</button></div></div>
-  </div></section>`;
+  </div>${SUPER?'<div style="margin-top:16px"><button class="btn red" data-a="admin" data-id="onb">Abrir Panel Brigada</button></div>':''}</section>`;
 }
 
 /* ---------- vistas del local ---------- */
@@ -378,6 +458,7 @@ function V_ajustes(){
   const c=S.cfg;
   return `<div class="head"><div class="sp"><h1>Ajustes</h1><p class="mut" style="margin:6px 0 0">Datos del local y alícuotas para los cálculos.</p></div></div>
   <div class="grid" style="max-width:760px">
+  ${(()=>{const st=estadoSus(L);return `<div class="card grid"><h3>Tu suscripción</h3><p style="margin:0">${{activo:'<span class="badge ok">Activa</span> Pagada hasta el '+esc(fLabel(st.hasta))+'.',prueba:'<span class="badge neu">Prueba gratis</span> Hasta el '+esc(fLabel(st.hasta))+'.',gracia:'<span class="badge pend">Vencida</span> Desde el '+esc(fLabel(st.hasta))+'.',vencido:'<span class="badge pend">Pausada</span>'}[st.e]} Precio: ${precioTxt()}.</p><div class="row">${payButtons()}</div></div>`})()}
   <form class="card grid" data-f="cfg">
    <div class="fr"><label>Nombre del local<input name="nombre" value="${esc(L.nombre)}" required maxlength="80"></label><label>Condición fiscal<select name="regimen"><option value="RI"${c.regimen==='RI'?' selected':''}>Responsable inscripto</option><option value="MONO"${c.regimen==='MONO'?' selected':''}>Monotributo</option></select></label></div>
    <div class="fr"><label>IVA %<input type="number" step="0.1" name="iva" value="${c.iva}"></label><label>Ingresos Brutos %<input type="number" step="0.01" name="iibb" value="${c.iibb}"></label><label>Cuota monotributo (mensual)<input type="number" name="mono" value="${c.mono}"></label></div>
@@ -493,17 +574,19 @@ async function doFichar(tok){
   if(error)return showFicha({error:traducir(error.message)});
   await reloadFich();if(screen==='app')render();showFicha(data);
 }
-const VIEWS={fichar:V_fichar,fichaje:V_fichaje,resumen:V_resumen,caja:V_caja,equipo:V_equipo,horarios:V_horarios,sueldos:V_sueldos,mensajes:V_mensajes,socios:V_socios,ajustes:V_ajustes,semana:V_semana,inbox:V_inbox,pagos:V_pagos,datos:V_datos};
+const VIEWS={admin:()=>'',fichar:V_fichar,fichaje:V_fichaje,resumen:V_resumen,caja:V_caja,equipo:V_equipo,horarios:V_horarios,sueldos:V_sueldos,mensajes:V_mensajes,socios:V_socios,ajustes:V_ajustes,semana:V_semana,inbox:V_inbox,pagos:V_pagos,datos:V_datos};
 function render(){
   const root=$('#root');
   if(screen==='loading'){root.innerHTML=V_loading();return}
   if(screen==='auth'){root.innerHTML=V_auth();return}
   if(screen==='onb'){root.innerHTML=V_onb();return}
-  const nav=NAV[me.rol]||NAV.empleado;if(!nav.some(n=>n[0]===view))view=nav[0][0];
+  if(screen==='admin'){root.innerHTML=`<div style="max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,40px)"><div class="row" style="margin-bottom:20px"><div class="brand sp" style="padding:0">Brigada</div>${admBack==='app'&&me?'<button class="btn ghost s" data-a="admback">Volver a mi local</button>':''}${admBack==='onb'?'<button class="btn ghost s" data-a="retry">Volver</button>':''}<button class="btn link s" data-a="logout">Salir</button></div>${V_admin()}</div>`;return}
+  if(!SUPER&&estadoSus(L).e==='vencido'){root.innerHTML=V_lock();return}
+  const nav=(NAV[me.rol]||NAV.empleado).concat(SUPER?[['admin','Panel Brigada']]:[]);if(!nav.some(n=>n[0]===view))view=nav[0][0];
   const av=`<span class="av ${me.rol==='socio'?'k':me.rol==='admin'?'t':''}">${esc(ini(me.nombre))}</span>`;
   const meBox=`<div class="me">${av}<span class="sp who2"><b class="sm">${esc(me.nombre)}</b><br><span class="sm mut">${esc(me.puesto)}</span></span><button class="btn link s" data-a="logout">Salir</button></div>`;
   const sw=mems.length>1?`<select data-ch="local" aria-label="Cambiar de local" style="margin:0 0 14px">${mems.map(m=>`<option value="${esc(m.local_id)}"${m.local_id===L.id?' selected':''}>${esc(m.locales.nombre)}</option>`).join('')}</select>`:`<div class="local">${esc(L.nombre)}</div>`;
-  root.innerHTML=`<div class="app"><aside class="side"><div class="top"><div class="brand">Brigada</div>${meBox}</div>${sw}<nav class="nav">${nav.map(([k,t])=>`<button class="${k===view?'on':''}" data-a="nav" data-id="${k}">${t}</button>`).join('')}</nav>${meBox}</aside><main id="main">${VIEWS[view]()}</main></div>`;
+  root.innerHTML=`<div class="app"><aside class="side"><div class="top"><div class="brand">Brigada</div>${meBox}</div>${sw}<nav class="nav">${nav.map(([k,t])=>`<button class="${k===view?'on':''}" data-a="nav" data-id="${k}">${t}</button>`).join('')}</nav>${meBox}</aside><main id="main">${susBanner()}${VIEWS[view]()}</main></div>`;
   if(view==='fichaje')drawQR();
 }
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
@@ -537,8 +620,13 @@ const ACT={
   amode:id=>{authMode=id;authMsg='';render()},
   forgot:async()=>{const em=($('#a-email')||{}).value;if(!em)return toast('Escribí tu email arriba');const{error}=await sb.auth.resetPasswordForEmail(em.trim(),{redirectTo:APP_URL});toast(error?traducir(error.message):'Te mandamos un email para cambiar la contraseña')},
   retry:()=>afterLogin(),
-  logout:async()=>{await sb.auth.signOut();session=null;me=null;L=null;mems=[];authMode='login';authMsg='';screen='auth';render()},
-  nav:async id=>{await stopScan();view=id;render();scrollTo(0,0)},
+  logout:async()=>{await sb.auth.signOut();session=null;me=null;L=null;mems=[];SUPER=false;ADM=[];authMode='login';authMsg='';screen='auth';render()},
+  nav:async id=>{await stopScan();if(id==='admin')return openAdmin('app');view=id;render();scrollTo(0,0)},
+  admin:id=>openAdmin(id||'onb'),
+  admback:()=>{screen='app';if(view==='admin')view='';render()},
+  admreload:()=>openAdmin(),
+  afechas:id=>openFechas(id),
+  apago:(id,t)=>twoStep(t,async()=>{const d=await q(sb.rpc('admin_registrar_pago',{p_local:id,p_meses:1}));toast('Pago registrado: pagado hasta el '+fLabel(d));openAdmin()}),
   scan:async()=>{const box=$('#reader');if(!box)return;box.hidden=false;
     try{await loadScript(SCAN_LIB)}catch(e){box.hidden=true;return toast('No se pudo cargar el lector. Revisá la conexión.')}
     await stopScan();scanner=new Html5Qrcode('reader');
@@ -564,6 +652,10 @@ const ACT={
   delu:(id,t)=>twoStep(t,async()=>{await q(sb.from('miembros').update({activo:false}).eq('id',id),'Persona dada de baja');S.users=S.users.filter(u=>u.id!==id);close();render()})
 };
 const FORM={
+  bcfg:async d=>{const row={precio:String(d.get('precio')||'').trim()||null,whatsapp:String(d.get('whatsapp')||'').replace(/\D/g,'')||null,link_pago:safeUrl(d.get('link_pago'))||null,dias_prueba:Math.max(0,+d.get('dias_prueba')||30),dias_gracia:Math.max(0,+d.get('dias_gracia')||7)};
+    if(String(d.get('link_pago')||'').trim()&&!row.link_pago)return toast('El link de pago tiene que empezar con https://');
+    await q(sb.from('brigada_config').update(row).eq('id',1),'Configuración guardada');CFGB={...CFGB,...row};render()},
+  afechas:async(d,f)=>{await q(sb.rpc('admin_set_fechas',{p_local:f.dataset.id,p_prueba:d.get('prueba'),p_pagado:d.get('pagado')||null}),'Fechas guardadas');close();openAdmin()},
   ubic:async d=>{const r=Math.max(30,Math.min(2000,+d.get('radio')||150));await q(sb.from('locales').update({radio:r}).eq('id',L.id),'Radio guardado');L.radio=r;render()},
   fich:async(d,f)=>{const id=f.dataset.id,en=d.get('entrada'),sa=d.get('salida');const row={entrada:new Date(en).toISOString(),salida:sa?new Date(sa).toISOString():null};
     if(row.salida&&row.salida<=row.entrada)return toast('La salida tiene que ser después de la entrada');
@@ -605,6 +697,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 {const tk=new URLSearchParams(location.search).get('fichar');if(tk){try{sessionStorage.setItem(PEND,tk)}catch(e){}history.replaceState(null,'',location.pathname)}}
 sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){session=s;authMode='reset';screen='auth';render()}});
 (async()=>{render();
+  await loadCfg();
   const{data}=await sb.auth.getSession();session=data.session;
   if(authMode==='reset')return;
   if(session)afterLogin();else{screen='auth';render()}
