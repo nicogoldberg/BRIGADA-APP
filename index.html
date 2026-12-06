@@ -103,6 +103,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .sus{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-radius:12px;margin-bottom:18px;background:var(--pan)}
 .sus.warn{background:var(--redsoft);color:var(--redink)}
 .sus .sp{flex:1 1 260px}
+.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));z-index:11;display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);width:max-content;max-width:calc(100% - 24px)}.upd .btn{background:var(--red);color:#fff}
 .tgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .thead{position:sticky;top:0;background:var(--pan);padding-bottom:6px;z-index:1}.thead span{text-align:center;font-size:13px;color:var(--mut);font-weight:600}.thead span.hoy{color:var(--redink)}
 .tperson{padding:10px 0;border-top:1px solid var(--line)}
@@ -123,6 +124,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script>
 {
+const APP_VERSION='2026-12-05-2';
 const SB_URL='https://czfgsgcoeilxabpkqetz.supabase.co';
 const SB_KEY='sb_publishable_X5U5EhMlTKmgzGgEHkd1qg_xLPe6aez';
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
@@ -796,6 +798,15 @@ document.addEventListener('change',async e=>{const t=e.target;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 {const tk=new URLSearchParams(location.search).get('fichar');if(tk){try{sessionStorage.setItem(PEND,tk)}catch(e){}history.replaceState(null,'',location.pathname)}}
+/* aviso de versión nueva (útil en la app instalada en el iPhone) */
+let avisoVersion=false;
+async function checkVersion(){
+  if(avisoVersion)return;
+  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/APP_VERSION='([^']+)'/);
+    if(m&&m[1]!==APP_VERSION){avisoVersion=true;const d=document.createElement('div');d.className='upd';d.innerHTML='<span>Hay una versión nueva de Brigada.</span><button class="btn s" type="button">Actualizar</button>';d.querySelector('button').addEventListener('click',()=>location.reload());document.body.appendChild(d)}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
+setInterval(checkVersion,10*60*1000);setTimeout(checkVersion,5000);
 sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){session=s;authMode='reset';screen='auth';render()}});
 (async()=>{render();
   await loadCfg();
