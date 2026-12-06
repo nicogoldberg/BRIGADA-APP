@@ -105,6 +105,15 @@ main{padding:clamp(20px,3vw,40px);max-width:1240px;width:100%}
 .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px;margin-top:4px}
 .kcard{background:var(--pan);border-radius:16px;padding:16px;border-top:6px solid var(--teal);display:flex;flex-direction:column;gap:10px}.kcard.tarde{border-top-color:var(--red)}
 .sendbar{display:none}
+.mesa.avi{background:#6d4bd8;color:#fff;box-shadow:0 0 0 4px rgba(109,75,216,.25)}.leg2 .avi{background:#6d4bd8}
+.cli{max-width:560px;margin:0 auto;padding:16px 16px 110px}.clih{padding:10px 0 16px}
+.clidemo{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:12px;margin-bottom:12px;font-size:14px}
+.clitabs{overflow-x:auto;flex-wrap:nowrap;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}.clitabs button{flex:none}
+.cprod{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.clibar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:min(528px,calc(100% - 24px));display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:5}
+.qrsheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.qrcard{border:1px dashed #999;border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;color:#000;text-align:center}.qrcard span{font-family:Archivo,Inter,sans-serif;font-weight:800;font-size:22px}.qrcard small{font-size:12px}
+.qrm img,.qrm canvas{display:block;margin:0 auto;max-width:100%}
 .tk{max-width:100%;margin:0 auto;background:#fff;color:#000;font:13px/1.45 'Courier New',ui-monospace,monospace;padding:14px 12px;box-shadow:0 2px 14px rgba(0,0,0,.14);border-radius:4px}
 .tk .c,#ticket .c{text-align:center}.tk .r,#ticket .r{display:flex;justify-content:space-between;gap:8px}.tk .r span:last-child,#ticket .r span:last-child{white-space:nowrap}.tk .r span:first-child,#ticket .r span:first-child{flex:1 1 0;overflow-wrap:anywhere}
 .tk hr,#ticket hr{border:0;border-top:1px dashed #000;margin:6px 0}.tk .big,#ticket .big{font-size:1.2em;font-weight:700}
@@ -519,25 +528,28 @@ function navFor(){
 }
 function V_salon(){
   const os=SL().ordenes,pers=sum(os.map(o=>o.personas)),listos=os.filter(o=>o.items.some(i=>i.st==='listo')).length;
-  return `<div class="head"><div class="sp"><h1>Salón</h1><p class="mut" style="margin:6px 0 0">${os.length} ${os.length===1?'mesa ocupada':'mesas ocupadas'} · ${pers} personas · ${fmt(sum(os.map(itemsTot)))} abierto${listos?` · <b style="color:var(--teal)">${listos} con pedidos listos</b>`:''}</p></div>${isGestor()?`<button class="btn ${salonEdit?'red':'ghost'}" data-a="sedit">${salonEdit?'Terminar de editar':'Editar plano'}</button>`:''}</div>
-  ${salonEdit?`<div class="sus"><span class="sp">Arrastrá las mesas para acomodarlas. Tocá una para cambiarle el nombre, la forma o borrarla.</span><button class="btn s" data-a="smadd" data-id="c">+ Mesa cuadrada</button><button class="btn s" data-a="smadd" data-id="r">+ Mesa redonda</button></div>`:''}
+  return `<div class="head"><div class="sp"><h1>Salón</h1><p class="mut" style="margin:6px 0 0">${os.length} ${os.length===1?'mesa ocupada':'mesas ocupadas'} · ${pers} personas · ${fmt(sum(os.map(itemsTot)))} abierto${listos?` · <b style="color:var(--teal)">${listos} con pedidos listos</b>`:''}${(()=>{const a=os.filter(o=>o.aviso||pendQR(o).length).length;return a?` · <b style="color:#6d4bd8">${a} ${a===1?'mesa te necesita':'mesas te necesitan'}</b>`:''})()}</p></div>${isGestor()?`<button class="btn ${salonEdit?'red':'ghost'}" data-a="sedit">${salonEdit?'Terminar de editar':'Editar plano'}</button>`:''}</div>
+  ${salonEdit?`<div class="sus"><span class="sp">Arrastrá las mesas para acomodarlas. Tocá una para cambiarle el nombre, la forma o borrarla.</span><button class="btn s" data-a="smadd" data-id="c">+ Mesa cuadrada</button><button class="btn s" data-a="smadd" data-id="r">+ Mesa redonda</button><button class="btn ghost s" data-a="qrall">QR de las mesas</button></div>
+  <label class="chk" style="margin-bottom:12px"><input type="checkbox" data-ch="qrauto" ${SL().qrAuto?'checked':''}> Los pedidos por QR van directo a cocina, sin que los confirme el mozo</label>`:''}
   ${(()=>{if(!SL().zonas.some(z=>z.id===zonaSel))zonaSel=SL().zonas[0].id;return ''})()}
   <div class="tabs" style="flex-wrap:wrap">${SL().zonas.map(z=>{const ms=SL().mesas.filter(m=>m.zona===z.id),oc=ms.filter(m=>ordenDe(m.id)).length,ls=ms.some(m=>{const o=ordenDe(m.id);return o&&o.items.some(i=>i.st==='listo')});return `<button class="${z.id===zonaSel?'on':''}" data-a="zona" data-id="${esc(z.id)}">${esc(z.nombre)} · ${oc}/${ms.length}${ls?' <span style="color:var(--teal)">●</span>':''}</button>`}).join('')}${salonEdit?'<button data-a="zadd">+ Zona</button>':''}</div>
   ${salonEdit?`<div class="row" style="margin-bottom:12px"><button class="btn ghost s" data-a="zren">Renombrar "${esc(zonaNom(zonaSel))}"</button>${SL().zonas.length>1?`<button class="btn link s" data-a="zdel">Borrar zona</button>`:''}</div>`:''}
   <div class="plano${salonEdit?' edit':''}" id="plano">${SL().mesas.filter(m=>m.zona===zonaSel).map(mesaBtn).join('')||'<p class="mut" style="padding:20px">Esta zona no tiene mesas. Tocá Editar plano y agregá algunas.</p>'}</div>
-  <div class="leg2"><span><i class="lib"></i>Libre</span><span><i class="ocu"></i>Ocupada</span><span><i class="lst"></i>Pedido listo para servir</span><span><i class="cta"></i>Pidió la cuenta</span></div>
+  <div class="leg2"><span><i class="lib"></i>Libre</span><span><i class="ocu"></i>Ocupada</span><span><i class="lst"></i>Pedido listo para servir</span><span><i class="cta"></i>Pidió la cuenta</span><span><i class="avi"></i>Pedido por QR o te llaman</span></div>
   <p class="note">Datos de ejemplo. Tocá una mesa libre para abrirla o una ocupada para ver y cargar el pedido. El número de cada zona es mesas ocupadas / total; el punto verde avisa que hay un pedido listo.</p>`;
 }
 function mesaBtn(m){
-  const o=ordenDe(m.id),cls=!o?'lib':o.estado==='cuenta'?'cta':o.items.some(i=>i.st==='listo')?'lst':'ocu';
-  return `<button class="mesa ${cls} f-${m.f}" data-a="mesa" data-id="${esc(m.id)}" style="left:${m.x}%;top:${m.y}%;width:${m.f==='b'?24:13}%" aria-label="Mesa ${esc(m.nombre)}${o?', ocupada':', libre'}"><b>${esc(m.nombre)}</b>${o?`<span>${fmt(itemsTot(o))}</span><span class="t">${o.personas} pers · ${durTxt(minDesde(o.abierta))}</span>`:''}</button>`;
+  const o=ordenDe(m.id),cls=!o?'lib':(o.aviso||pendQR(o).length)?'avi':o.estado==='cuenta'?'cta':o.items.some(i=>i.st==='listo')?'lst':'ocu';
+  return `<button class="mesa ${cls} f-${m.f}" data-a="mesa" data-id="${esc(m.id)}" style="left:${m.x}%;top:${m.y}%;width:${m.f==='b'?24:13}%" aria-label="Mesa ${esc(m.nombre)}${o?', ocupada':', libre'}"><b>${esc(m.nombre)}</b>${o?`<span>${fmt(itemsTot(o))}</span><span class="t">${o.personas} pers · ${durTxt(minDesde(o.abierta))}</span>${pendQR(o).length?'<span class="t">Pedido por QR</span>':o.aviso?'<span class="t">Te llaman</span>':''}`:''}</button>`;
 }
 function V_mesa(){
   const m=SL().mesas.find(x=>x.id===mesaSel),o=m&&ordenDe(m.id);
   if(!o){view='salon';return V_salon()}
   const nuevos=o.items.filter(i=>i.st==='nuevo'),tot=itemsTot(o),ps=SL().prods.filter(p=>p.cat===catSel&&p.disp);
-  const stB={nuevo:'<span class="badge pend">Sin enviar</span>',cocina:'<span class="badge neu">En preparación</span>',listo:'<span class="badge ok">Listo para servir</span>',entregado:''};
-  return `<div class="head"><div class="sp"><button class="btn link s" data-a="nav" data-id="salon" style="padding:0">← Volver al salón</button><h1 style="margin-top:6px">Mesa ${esc(m.nombre)}</h1><p class="mut" style="margin:6px 0 0">${esc(zonaNom(m.zona))} · ${o.personas} personas · ${esc(uName(o.mozo))} · abierta hace ${durTxt(minDesde(o.abierta))}</p></div>${o.estado==='cuenta'?'<span class="badge pend" style="font-size:15px">Pidió la cuenta</span>':''}</div>
+  const stB={pendiente:'<span class="badge" style="background:#ece6fb;color:#4b2fa8">Pedido por QR</span>',nuevo:'<span class="badge pend">Sin enviar</span>',cocina:'<span class="badge neu">En preparación</span>',listo:'<span class="badge ok">Listo para servir</span>',entregado:''};
+  return `<div class="head"><div class="sp"><button class="btn link s" data-a="nav" data-id="salon" style="padding:0">← Volver al salón</button><h1 style="margin-top:6px">Mesa ${esc(m.nombre)}</h1><p class="mut" style="margin:6px 0 0">${esc(zonaNom(m.zona))} · ${o.personas} personas · ${o.mozo?esc(uName(o.mozo)):'Sin mozo asignado (abierta por QR)'} · abierta hace ${durTxt(minDesde(o.abierta))}</p></div>${o.estado==='cuenta'?'<span class="badge pend" style="font-size:15px">Pidió la cuenta</span>':''}</div>
+  ${o.aviso?`<div class="sus" style="background:#ece6fb;color:#4b2fa8"><span class="sp"><b>${o.aviso==='cuenta'?'La mesa pidió la cuenta desde el QR.':'La mesa te está llamando.'}</b></span><button class="btn s" data-a="avok">Ya fui</button></div>`:''}
+  ${pendQR(o).length?`<div class="card" style="margin-bottom:16px;border:2px solid #6d4bd8"><h3>Pedido hecho por el cliente con el QR</h3>${pendQR(o).map(i=>`<div class="li"><span>${i.cant}× ${esc(prod(i.p).nombre)}${i.nota?`<br><span class="sm mut">${esc(i.nota)}</span>`:''}</span><b>${fmt(prod(i.p).precio*i.cant)}</b></div>`).join('')}<div class="row" style="margin-top:10px"><button class="btn red" data-a="qrok">Confirmar y enviar a cocina</button><button class="btn link s" data-a="qrno">Rechazar</button></div></div>`:''}
   <div class="grid g2 mgrid" style="align-items:start">
    <div class="card"><h3>Pedido</h3>
     ${o.items.length?o.items.map(i=>{const p=prod(i.p);return `<div class="li" style="align-items:center"><span style="display:flex;flex-direction:column;gap:4px"><span><b>${i.cant}×</b> ${esc(p.nombre)}</span>${i.nota?`<span class="sm mut">${esc(i.nota)}</span>`:''}${stB[i.st]?`<span>${stB[i.st]}</span>`:''}${i.st==='nuevo'?`<button class="btn link s" style="padding:0;min-height:28px;align-self:flex-start;text-align:left" data-a="inota" data-id="${esc(i.id)}">${i.nota?'Cambiar aclaración':'+ Aclaración'}</button>`:''}</span><span class="row" style="flex-wrap:nowrap;gap:6px">${i.st==='nuevo'?`<button class="qb" data-a="iq" data-id="${esc(i.id)}" data-d="-1" aria-label="Uno menos">−</button><button class="qb" data-a="iq" data-id="${esc(i.id)}" data-d="1" aria-label="Uno más">+</button>`:''}<b style="min-width:84px;text-align:right">${fmt(p.precio*i.cant)}</b></span></div>`}).join(''):'<p class="mut">Todavía no hay nada cargado. Elegí productos de la carta.</p>'}
@@ -545,7 +557,7 @@ function V_mesa(){
     <div class="grid" style="gap:8px;margin-top:6px">
      ${nuevos.length?`<button class="btn red" data-a="enviar">Enviar a cocina y barra (${sum(nuevos.map(i=>i.cant))})</button>`:''}
      ${o.items.some(i=>i.st==='listo')?`<button class="btn" style="background:var(--teal);color:#fff" data-a="entregar">Ya lo serví</button>`:''}
-     <div class="row">${o.estado!=='cuenta'&&tot?`<button class="btn ghost s" data-a="pcuenta">Pidió la cuenta</button>`:''}<button class="btn ghost s" data-a="mpers">Cambiar personas</button>${tot?`<button class="btn ghost s" data-a="tkpre">Imprimir precuenta</button>`:''}${tot?`<button class="btn s" data-a="cobrar">Cobrar</button>`:`<button class="btn link s" data-a="mcerrar">Liberar mesa</button>`}</div>
+     <div class="row">${o.estado!=='cuenta'&&tot?`<button class="btn ghost s" data-a="pcuenta">Pidió la cuenta</button>`:''}<button class="btn ghost s" data-a="mpers">Cambiar personas</button><button class="btn ghost s" data-a="mqr" data-id="${esc(m.id)}">QR de la mesa</button>${tot?`<button class="btn ghost s" data-a="tkpre">Imprimir precuenta</button>`:''}${tot?`<button class="btn s" data-a="cobrar">Cobrar</button>`:`<button class="btn link s" data-a="mcerrar">Liberar mesa</button>`}</div>
     </div></div>
    <div class="card"><h3>Carta</h3>
     <div class="tabs" style="flex-wrap:wrap;margin-top:10px">${SL().cats.map(c=>`<button class="${c.id===catSel?'on':''}" data-a="cat" data-id="${esc(c.id)}">${esc(c.nombre)}</button>`).join('')}</div>
@@ -604,7 +616,7 @@ function openMesaEdit(mid){
   const m=SL().mesas.find(x=>x.id===mid);if(!m)return;const o=ordenDe(mid);
   $('#sheet').innerHTML=`<form class="grid" data-f="mesaedit" data-id="${esc(mid)}"><div class="row"><h2 class="sp">Mesa ${esc(m.nombre)}</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div>
    <div class="fr"><label>Nombre o número<input name="nombre" value="${esc(m.nombre)}" required maxlength="12"></label><label>Forma<select name="f">${[['c','Cuadrada'],['r','Redonda'],['b','Barra']].map(([k,t])=>`<option value="${k}"${m.f===k?' selected':''}>${t}</option>`).join('')}</select></label><label>Zona<select name="zona">${SL().zonas.map(z=>`<option value="${esc(z.id)}"${m.zona===z.id?' selected':''}>${esc(z.nombre)}</option>`).join('')}</select></label></div>
-   <div class="row"><button class="btn red">Guardar</button>${o?'<span class="sm mut">Está ocupada: no se puede borrar.</span>':`<span class="sp"></span><button type="button" class="btn link" data-a="smdel" data-id="${esc(mid)}">Borrar mesa</button>`}</div></form>`;
+   <div class="row"><button class="btn red">Guardar</button><button type="button" class="btn ghost" data-a="mqr" data-id="${esc(mid)}">Ver QR</button>${o?'<span class="sm mut">Está ocupada: no se puede borrar.</span>':`<span class="sp"></span><button type="button" class="btn link" data-a="smdel" data-id="${esc(mid)}">Borrar mesa</button>`}</div></form>`;
   $('#modal').hidden=false;
 }
 function openCobro(){
@@ -674,9 +686,59 @@ function openTicket(html,titulo){
   $('#modal').hidden=false;
 }
 {const t=document.createElement('div');t.id='ticket';document.body.appendChild(t);window.addEventListener('afterprint',()=>document.body.classList.remove('ptk'))}
+/* ---------- pedidos por QR desde la mesa ---------- */
+let CLI=null,CART=[],cliCat=null,cliMsg='';
+const mesaURL=id=>location.href.split('#')[0]+'#mesa-'+id;
+const pendQR=o=>o.items.filter(i=>i.st==='pendiente');
+function enviarItems(o){
+  const by={};o.items.filter(i=>i.st==='nuevo').forEach(i=>{const s=catOf(prod(i.p)).sector||'cocina';(by[s]=by[s]||[]).push(i)});const now=new Date().toISOString();
+  Object.entries(by).forEach(([sec,its])=>{const k={id:uid(),mesa:o.mesa,mozo:o.mozo,sector:sec,hora:now,listo:false,items:its.map(i=>({nombre:prod(i.p).nombre,cant:i.cant,nota:i.nota}))};SL().comandas.push(k);its.forEach(i=>{i.st='cocina';i.com=k.id})});
+  return Object.keys(by);
+}
+function V_cliente(){
+  const m=SL().mesas.find(x=>x.id===CLI);
+  if(!m)return `<div class="cli"><div class="clih"><b>${esc(S.local.nombre)}</b></div><div class="card"><p style="margin:0">Este QR ya no corresponde a una mesa. Pedile ayuda al mozo.</p></div></div>`;
+  const o=ordenDe(m.id),cats=SL().cats.filter(c=>SL().prods.some(p=>p.cat===c.id&&p.disp));if(!cats.some(c=>c.id===cliCat))cliCat=(cats[0]||{}).id;
+  const n=sum(CART.map(c=>c.cant)),tot=sum(CART.map(c=>prod(c.p).precio*c.cant));
+  const stT={pendiente:'Recibido, esperando al mozo',nuevo:'Recibido',cocina:'En preparación',listo:'¡Listo! Ya te lo llevan',entregado:'Servido'};
+  return `<div class="cli">
+   ${me?'<div class="clidemo"><span>Así lo ve el cliente al escanear el QR de la mesa.</span><button class="btn s" data-a="cliexit">Volver a Brigada</button></div>':''}
+   <div class="clih"><div style="font-family:Archivo,Inter,sans-serif;font-weight:800;font-size:28px">${esc(S.local.nombre)}</div><div class="mut">Mesa ${esc(m.nombre)}${m.zona?' · '+esc(zonaNom(m.zona)):''}</div></div>
+   ${cliMsg?`<div class="sus" style="background:var(--tealsoft);color:var(--teal);font-weight:600">${esc(cliMsg)}</div>`:''}
+   ${o&&o.items.length?`<div class="card" style="margin-bottom:14px"><h3>Tu mesa</h3>${o.items.map(i=>`<div class="li"><span>${i.cant}× ${esc(prod(i.p).nombre)}${i.nota?`<br><span class="sm mut">${esc(i.nota)}</span>`:''}</span><span class="sm" style="text-align:right;color:${i.st==='listo'?'var(--teal)':'var(--mut)'}">${stT[i.st]||''}</span></div>`).join('')}
+    <div class="li"><b>Total</b><b>${fmt(itemsTot(o))}</b></div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost s" data-a="climozo">Llamar al mozo</button><button class="btn ghost s" data-a="clicuenta">Pedir la cuenta</button></div></div>`:''}
+   <div class="tabs clitabs">${cats.map(c=>`<button class="${c.id===cliCat?'on':''}" data-a="clicat" data-id="${esc(c.id)}">${esc(c.nombre)}</button>`).join('')}</div>
+   <div class="clist">${SL().prods.filter(p=>p.cat===cliCat&&p.disp).map(p=>{const c=CART.find(x=>x.p===p.id);return `<div class="cprod"><div><b>${esc(p.nombre)}</b><div style="color:var(--redink);font-weight:600;margin-top:4px">${fmt(p.precio)}</div></div>
+     ${c?`<div class="row" style="flex-wrap:nowrap;gap:6px"><button class="qb" data-a="cliq" data-id="${esc(p.id)}" data-d="-1" aria-label="Uno menos">−</button><b style="min-width:20px;text-align:center">${c.cant}</b><button class="qb" data-a="cliq" data-id="${esc(p.id)}" data-d="1" aria-label="Uno más">+</button></div>`:`<button class="btn red s" data-a="cliadd" data-id="${esc(p.id)}">Agregar</button>`}</div>`}).join('')}</div>
+   ${n?`<div class="clibar"><span><b>${n} ${n===1?'producto':'productos'}</b> · ${fmt(tot)}</span><button class="btn red" data-a="clicart">Ver y enviar pedido</button></div>`:''}
+  </div>`;
+}
+function openCart(){
+  const o=ordenDe(CLI);
+  $('#sheet').innerHTML=`<form class="grid" data-f="clisend"><div class="row"><h2 class="sp">Tu pedido</h2><button type="button" class="btn ghost s" data-a="close">Seguir mirando</button></div>
+   ${CART.map((c,k)=>{const p=prod(c.p);return `<div class="li" style="flex-direction:column;gap:6px"><div class="row" style="justify-content:space-between"><span><b>${c.cant}×</b> ${esc(p.nombre)}</span><b>${fmt(p.precio*c.cant)}</b></div><input name="nota${k}" value="${esc(c.nota)}" maxlength="80" placeholder="Aclaración (opcional): sin sal, sin hielo…"></div>`}).join('')}
+   <div class="li" style="font-size:20px"><b>Total</b><b>${fmt(sum(CART.map(c=>prod(c.p).precio*c.cant)))}</b></div>
+   ${o?'':'<label>¿Cuántos son en la mesa?<input type="number" name="personas" min="1" max="40" value="2" inputmode="numeric" required></label>'}
+   <div><button class="btn red">Enviar pedido</button></div>
+   <p class="note" style="margin:0">${SL().qrAuto?'Tu pedido va directo a la cocina.':'El mozo lo confirma y lo pasa a la cocina.'}</p></form>`;
+  $('#modal').hidden=false;
+}
+function openMesaQR(mid){
+  const m=SL().mesas.find(x=>x.id===mid);if(!m)return;
+  $('#sheet').innerHTML=`<div class="grid"><div class="row"><h2 class="sp">QR de la mesa ${esc(m.nombre)}</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div>
+   <div style="text-align:center"><div class="qrm" data-url="${esc(mesaURL(m.id))}" style="display:inline-block;padding:12px;background:#fff;border-radius:12px"></div></div>
+   <p class="sm mut" style="margin:0;text-align:center">Al escanearlo, el cliente ve la carta y hace el pedido para esta mesa.</p>
+   <div class="row"><button type="button" class="btn red" data-a="cliver" data-id="${esc(m.id)}">Ver como cliente</button><button type="button" class="btn ghost" data-a="qrall">Imprimir todos los QR</button></div></div>`;
+  $('#modal').hidden=false;drawMesaQRs();
+}
+function drawMesaQRs(){loadScript(QR_LIB).then(()=>{document.querySelectorAll('.qrm[data-url]').forEach(el=>{if(el.dataset.done)return;el.dataset.done=1;new QRCode(el,{text:el.dataset.url,width:180,height:180,correctLevel:QRCode.CorrectLevel.M})})}).catch(()=>toast('No se pudo generar el QR. Revisá la conexión.'))}
+function abrirCliente(id){CLI=id;CART=[];cliMsg='';render();scrollTo(0,0)}
+
 const VIEWS={salon:V_salon,mesa:V_mesa,cocina:V_cocina,carta:V_carta,arqueo:V_arqueo,fichar:V_fichar,fichaje:V_fichaje,resumen:V_resumen,caja:V_caja,equipo:V_equipo,horarios:V_horarios,sueldos:V_sueldos,mensajes:V_mensajes,socios:V_socios,ajustes:V_ajustes,semana:V_semana,inbox:V_inbox,pagos:V_pagos,datos:V_datos};
 function render(){
   const root=$('#root');
+  if(CLI){root.innerHTML=V_cliente();return}
   if(!me){root.innerHTML=V_login();return}
   const nav=navFor();if(!nav.some(n=>n[0]===view)&&!(view==='mesa'&&nav.some(n=>n[0]==='salon')))view=nav[0][0];
   const meBox=`<div class="me"><span class="av ${me.rol==='socio'?'k':me.rol==='admin'?'t':''}">${esc(ini(me.nombre))}</span><span class="sp who2"><b class="sm">${esc(me.nombre)}</b><br><span class="sm mut">${esc(me.puesto)}</span></span><button class="btn link s" data-a="logout">Salir</button></div>`;
@@ -712,6 +774,20 @@ const ACT={
   nav:id=>{if(id!=='salon')salonEdit=false;view=id;render();scrollTo(0,0)},
   mesa:(id,t)=>{if(salonEdit){if(t.dataset.dragged)return;return openMesaEdit(id)}if(ordenDe(id)){mesaSel=id;view='mesa';render();scrollTo(0,0)}else openAbrir(id)},
   sedit:()=>{salonEdit=!salonEdit;render()},
+  mqr:id=>openMesaQR(id),
+  cliver:id=>{$('#modal').hidden=true;abrirCliente(id)},
+  cliexit:()=>{CLI=null;CART=[];cliMsg='';if(location.hash.startsWith('#mesa-'))history.replaceState(null,'',location.pathname+location.search);render()},
+  clicat:id=>{cliCat=id;render()},
+  cliadd:id=>{CART.push({p:id,cant:1,nota:''});cliMsg='';render()},
+  cliq:(id,t)=>{const c=CART.find(x=>x.p===id);if(!c)return;c.cant+=+t.dataset.d;if(c.cant<=0)CART=CART.filter(x=>x!==c);render()},
+  clicart:()=>openCart(),
+  climozo:()=>{const o=ordenDe(CLI);if(!o)return;o.aviso='mozo';save();cliMsg='Listo, el mozo ya viene.';render()},
+  clicuenta:()=>{const o=ordenDe(CLI);if(!o)return;o.aviso='cuenta';o.estado='cuenta';save();cliMsg='Listo, ya te traen la cuenta.';render()},
+  qrok:()=>{const o=ordenDe(mesaSel);if(!o)return;if(!o.mozo)o.mozo=me.id;o.items.forEach(i=>{if(i.st==='pendiente')i.st='nuevo'});const sent=enviarItems(o);save();render();toast('Confirmado y enviado a '+sent.join(' y '))},
+  qrno:(id,t)=>twoStep(t,()=>{const o=ordenDe(mesaSel);if(!o)return;o.items=o.items.filter(i=>i.st!=='pendiente');save();render()}),
+  avok:()=>{const o=ordenDe(mesaSel);if(!o)return;o.aviso=null;if(!o.mozo)o.mozo=me.id;save();render()},
+  qrall:()=>{const ms=SL().mesas;$('#sheet').innerHTML=`<div class="grid"><div class="row"><h2 class="sp">QR de las mesas</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div><p class="sm mut" style="margin:0">Imprimilos y pegá cada uno en su mesa.</p><div class="qrsheet">${ms.map(m=>`<div class="qrcard"><b>${esc(S.local.nombre)}</b><div class="qrm" data-url="${esc(mesaURL(m.id))}"></div><span>Mesa ${esc(m.nombre)}</span><small>Escaneá para ver la carta y pedir</small></div>`).join('')}</div><div class="row"><button type="button" class="btn red" data-a="qrprint">Imprimir</button></div></div>`;$('#modal').hidden=false;drawMesaQRs()},
+  qrprint:()=>{const t=$('#ticket');t.innerHTML='<div class="qrsheet">'+$('#sheet .qrsheet').innerHTML+'</div>';t.style.setProperty('--tw','190mm');document.body.classList.add('ptk');try{window.print()}catch(e){toast('Este visor no permite imprimir')}setTimeout(()=>document.body.classList.remove('ptk'),1500)},
   zona:id=>{zonaSel=id;render()},
   zadd:()=>openZona(''),
   zren:()=>openZona(zonaSel),
@@ -722,7 +798,7 @@ const ACT={
   padd:id=>{const o=ordenDe(mesaSel);if(!o)return;const ex=o.items.find(i=>i.p===id&&i.st==='nuevo'&&!i.nota);if(ex)ex.cant++;else o.items.push({id:uid(),p:id,cant:1,nota:'',st:'nuevo'});if(o.estado==='cuenta')o.estado='abierta';save();render();toast(prod(id).nombre+' agregado')},
   iq:(id,t)=>{const o=ordenDe(mesaSel),i=o&&o.items.find(x=>x.id===id);if(!i)return;i.cant+=+t.dataset.d;if(i.cant<=0)o.items=o.items.filter(x=>x!==i);save();render()},
   inota:id=>openNota(id),
-  enviar:()=>{const o=ordenDe(mesaSel);if(!o)return;const by={};o.items.filter(i=>i.st==='nuevo').forEach(i=>{const s=catOf(prod(i.p)).sector||'cocina';(by[s]=by[s]||[]).push(i)});const now=new Date().toISOString();
+  enviar:()=>{const o=ordenDe(mesaSel);if(!o)return;const sent=enviarItems(o);save();render();toast('Enviado a '+sent.join(' y '));return;const by={};o.items.filter(i=>i.st==='nuevo').forEach(i=>{const s=catOf(prod(i.p)).sector||'cocina';(by[s]=by[s]||[]).push(i)});const now=new Date().toISOString();
     Object.entries(by).forEach(([sec,its])=>{const k={id:uid(),mesa:o.mesa,mozo:o.mozo,sector:sec,hora:now,listo:false,items:its.map(i=>({nombre:prod(i.p).nombre,cant:i.cant,nota:i.nota}))};SL().comandas.push(k);its.forEach(i=>{i.st='cocina';i.com=k.id})});
     save();render();toast('Enviado a '+Object.keys(by).join(' y '))},
   entregar:()=>{const o=ordenDe(mesaSel);if(!o)return;o.items.forEach(i=>{if(i.st==='listo')i.st='entregado'});save();render()},
@@ -758,6 +834,9 @@ const ACT={
   reset:()=>{const t=$('[data-a=reset]');if(t.dataset.c){S=seed();save();me=null;render();toast('Demo restablecida')}else{t.dataset.c=1;t.textContent='Tocá de nuevo para confirmar'}}
 };
 const FORM={
+  clisend:d=>{let o=ordenDe(CLI);if(!o){o={id:uid(),mesa:CLI,personas:Math.max(1,+d.get('personas')||1),mozo:null,abierta:new Date().toISOString(),estado:'abierta',items:[],qr:true};SL().ordenes.push(o)}
+    CART.forEach((c,k)=>o.items.push({id:uid(),p:c.p,cant:c.cant,nota:String(d.get('nota'+k)||'').trim(),st:SL().qrAuto?'nuevo':'pendiente'}));
+    if(SL().qrAuto)enviarItems(o);CART=[];save();$('#modal').hidden=true;cliMsg=SL().qrAuto?'¡Listo! Tu pedido ya está en la cocina.':'¡Listo! El mozo confirma tu pedido en un momento.';render();scrollTo(0,0)},
   zona:(d,f)=>{const n=String(d.get('nombre')).trim();if(!n)return;if(f.dataset.id){const z=SL().zonas.find(x=>x.id===f.dataset.id);if(z)z.nombre=n}else{const z={id:'z'+uid(),nombre:n};SL().zonas.push(z);zonaSel=z.id}save();$('#modal').hidden=true;render()},
   abrir:(d,f)=>{const o={id:uid(),mesa:f.dataset.id,personas:Math.max(1,+d.get('personas')||1),mozo:d.get('mozo'),abierta:new Date().toISOString(),estado:'abierta',items:[]};SL().ordenes.push(o);mesaSel=o.mesa;save();$('#modal').hidden=true;view='mesa';render();scrollTo(0,0)},
   mesaedit:(d,f)=>{const m=SL().mesas.find(x=>x.id===f.dataset.id);if(!m)return;m.nombre=String(d.get('nombre')).trim()||m.nombre;m.f=d.get('f');m.zona=d.get('zona')||m.zona;save();close();render()},
@@ -799,11 +878,14 @@ document.addEventListener('submit',e=>{e.preventDefault();runForm(e.target)});
 document.addEventListener('click',e=>{const b=e.target.closest('form[data-f] button:not([type=button])');if(!b)return;e.preventDefault();runForm(b.closest('form'))});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='TEXTAREA')return;const f=e.target.closest&&e.target.closest('form[data-f]');if(!f||!e.target.matches('input'))return;e.preventDefault();runForm(f)});
 document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.ch==='qrauto'){SL().qrAuto=t.checked;save();toast(t.checked?'Los pedidos por QR van directo a cocina':'El mozo confirma los pedidos por QR');return}
   if(['pnom','pprecio','pdisp'].includes(t.dataset.ch)){const p=SL().prods.find(x=>x.id===t.dataset.id);if(!p)return;if(t.dataset.ch==='pnom')p.nombre=t.value.trim()||p.nombre;if(t.dataset.ch==='pprecio')p.precio=Math.max(0,+t.value||0);if(t.dataset.ch==='pdisp')p.disp=!t.checked;save();toast('Guardado');return}
   if(t.dataset.ch==='csec'){const c=SL().cats.find(x=>x.id===t.dataset.id);if(c){c.sector=t.value;save();toast('Guardado')}return}
   if(t.dataset.ch==='mes'){mes=t.value;render()}
   else if(t.dataset.ch==='turno'){const u=S.users.find(x=>x.id===t.dataset.id);const v=t.value.trim();if(v&&!durH(v)){toast('Formato: 19:00-01:00');return}u.turnos[+t.dataset.i]=v;save();const h=document.getElementById('hs-'+u.id);if(h)h.textContent=hsSem(u);toast('Horario guardado')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+{const h=location.hash.match(/^#mesa-([A-Za-z0-9_-]+)$/);if(h&&SL().mesas.some(m=>m.id===h[1]))CLI=h[1]}
+window.addEventListener('hashchange',()=>{const h=location.hash.match(/^#mesa-([A-Za-z0-9_-]+)$/);if(h&&SL().mesas.some(m=>m.id===h[1])){CLI=h[1];render()}});
 render();
 }
 </script>
