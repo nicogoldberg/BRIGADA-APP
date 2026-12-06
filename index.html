@@ -102,7 +102,15 @@ button:disabled{opacity:.6;cursor:wait}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .sus{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-radius:12px;margin-bottom:18px;background:var(--pan)}
 .sus.warn{background:var(--redsoft);color:var(--redink)}
-.sus .sp{flex:1 1 260px}.head .sp{flex:1 1 280px}
+.sus .sp{flex:1 1 260px}
+.tgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.thead{position:sticky;top:0;background:var(--pan);padding-bottom:6px;z-index:1}.thead span{text-align:center;font-size:13px;color:var(--mut);font-weight:600}.thead span.hoy{color:var(--redink)}
+.tperson{padding:10px 0;border-top:1px solid var(--line)}
+.tcell{min-height:52px;padding:6px 2px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;line-height:1.15;font-variant-numeric:tabular-nums}
+.tcell b{font-weight:700}.tcell span{color:var(--mut)}.tcell.off{background:transparent;border-style:dashed}.tcell.hoy{border-color:var(--red)}
+.tcell:hover{border-color:var(--red)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:99px;font-size:15px;color:var(--ink);cursor:pointer}.chip input{width:18px;min-height:18px;margin:0}
+@media(min-width:861px){.tcell{min-height:60px;font-size:15px}}.head .sp{flex:1 1 280px}
 #reader video{border-radius:12px}
 @media print{body *{visibility:hidden}.printqr,.printqr *{visibility:visible}.printqr{position:absolute;inset:0;background:#fff;color:#000}.printqr .noprint{display:none}.printqr h3{font-size:32px}}
 </style>
@@ -415,11 +423,28 @@ function V_equipo(){
 }
 
 function V_horarios(){
-  const st=staff();
-  return `<div class="head"><div class="sp"><h1>Horarios de la semana</h1><p class="mut" style="margin:6px 0 0">Escribí el turno como 19:00-01:00. Vacío = franco. Se guarda solo y cada empleado lo ve en su usuario.</p></div></div>
-  ${st.length?`<div class="card scroll"><table class="hor" style="min-width:1050px"><thead><tr><th>Persona</th>${DIAS.map(d=>`<th>${d}</th>`).join('')}<th class="n">Horas</th></tr></thead><tbody>
-  ${st.map(u=>`<tr><td><b>${esc(u.nombre)}</b><br><span class="sm mut">${esc(u.puesto)}</span></td>${u.turnos.map((t,i)=>`<td><input value="${esc(t)}" data-ch="turno" data-id="${esc(u.id)}" data-i="${i}" placeholder="Franco" aria-label="${esc(u.nombre)} ${DIAS[i]}"></td>`).join('')}<td class="n"><b id="hs-${esc(u.id)}">${hsSem(u)}</b></td></tr>`).join('')}
-  </tbody></table></div>`:`<div class="card"><p>Todavía no hay empleados.</p><button class="btn red s" data-a="nav" data-id="equipo">Sumar equipo</button></div>`}`;
+  const st=staff(),wd=(TODAY.getDay()+6)%7;
+  const cell=(u,i)=>{const t=(u.turnos||[])[i]||'',m=String(t).match(/^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/);
+    return `<button class="tcell${m?'':' off'}${i===wd?' hoy':''}" data-a="turno" data-id="${esc(u.id)}" data-i="${i}" aria-label="${esc(u.nombre)}, ${DIAS[i]}: ${m?esc(m[1]+' a '+m[2]):'franco'}">${m?`<b>${esc(m[1])}</b><span>${esc(m[2])}</span>`:'<span aria-hidden="true">—</span>'}</button>`};
+  return `<div class="head"><div class="sp"><h1>Horarios de la semana</h1><p class="mut" style="margin:6px 0 0">Tocá un día para poner la hora de entrada y de salida. Las rayitas son francos. Cada empleado lo ve en su usuario.</p></div></div>
+  ${st.length?`<div class="card" style="padding:14px">
+   <div class="tgrid thead">${DIAS.map((d,i)=>`<span${i===wd?' class="hoy"':''}>${d.slice(0,3)}</span>`).join('')}</div>
+   ${st.map(u=>`<div class="tperson"><div class="row" style="justify-content:space-between;gap:8px;margin-bottom:6px"><span><b>${esc(u.nombre)}</b> <span class="sm mut">${esc(u.puesto)}</span></span><span class="sm mut" id="hs-${esc(u.id)}">${hsSem(u)} h</span></div>
+    <div class="tgrid">${DIAS.map((d,i)=>cell(u,i)).join('')}</div></div>`).join('')}
+  </div>`:`<div class="card"><p>Todavía no hay empleados.</p><button class="btn red s" data-a="nav" data-id="equipo">Sumar equipo</button></div>`}`;
+}
+function openTurno(id,i){
+  const u=S.users.find(x=>x.id===id);if(!u)return;i=+i;
+  const rx=/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/,m=String((u.turnos||[])[i]||'').match(rx);
+  const otro=(u.turnos||[]).map(t=>String(t||'').match(rx)).find(Boolean),base=m||otro;
+  const v=(h,mm)=>pad(+h)+':'+mm;
+  $('#sheet').innerHTML=`<form class="grid" data-f="turno" data-id="${esc(u.id)}" data-i="${i}"><div class="row"><h2 class="sp">${esc(u.nombre)} · ${DIAS[i]}</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div>
+   <div class="fr"><label>Entrada<input type="time" name="ini" value="${base?v(base[1],base[2]):'19:00'}" step="300"></label><label>Salida<input type="time" name="fin" value="${base?v(base[3],base[4]):'01:00'}" step="300"></label></div>
+   <label class="chk"><input type="checkbox" name="franco"> Franco este día</label>
+   <div><div class="sm mut" style="margin-bottom:8px">Aplicar también a:</div><div class="row" style="gap:8px">${DIAS.map((d,k)=>k===i?'':`<label class="chip"><input type="checkbox" name="dias" value="${k}"> ${d.slice(0,3)}</label>`).join('')}</div></div>
+   <div class="row"><button class="btn red">Guardar</button></div></form>`;
+  $('#modal').hidden=false;
+  const f=$('#sheet form'),sync=()=>{f.ini.disabled=f.fin.disabled=f.franco.checked};f.franco.addEventListener('change',sync);sync();
 }
 
 function V_sueldos(){
@@ -717,9 +742,16 @@ const ACT={
   unpay:async(id,t)=>{const p=t.dataset.p||mes;await q(sb.from('pagos').delete().eq('miembro_id',id).eq('periodo',p));delete S.pagos[id+'|'+p];render()},
   edit:id=>openUser(id),
   close,
+  turno:(id,t)=>openTurno(id,t.dataset.i),
   delu:(id,t)=>twoStep(t,async()=>{await q(sb.from('miembros').update({activo:false}).eq('id',id),'Persona dada de baja');S.users=S.users.filter(u=>u.id!==id);close();render()})
 };
 const FORM={
+  turno:async(d,f)=>{const u=S.users.find(x=>x.id===f.dataset.id);if(!u)return;const i=+f.dataset.i;
+    const v=d.get('franco')?'':(d.get('ini')&&d.get('fin')?d.get('ini')+'-'+d.get('fin'):'');
+    if(!d.get('franco')&&!v)return toast('Elegí la hora de entrada y de salida');
+    if(v&&d.get('ini')===d.get('fin'))return toast('La entrada y la salida no pueden ser iguales');
+    const nt=u.turnos.slice();[i,...d.getAll('dias').map(Number)].forEach(k=>nt[k]=v);
+    await q(sb.from('miembros').update({turnos:nt}).eq('id',u.id),'Horario guardado');u.turnos=nt;close();render()},
   bcfg:async d=>{const row={precio:String(d.get('precio')||'').trim()||null,whatsapp:String(d.get('whatsapp')||'').replace(/\D/g,'')||null,link_pago:safeUrl(d.get('link_pago'))||null,dias_prueba:Math.max(0,+d.get('dias_prueba')||30),dias_gracia:Math.max(0,+d.get('dias_gracia')||7)};
     if(String(d.get('link_pago')||'').trim()&&!row.link_pago)return toast('El link de pago tiene que empezar con https://');
     await q(sb.from('brigada_config').update(row).eq('id',1),'Configuración guardada');CFGB={...CFGB,...row};render()},
