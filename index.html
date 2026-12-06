@@ -280,6 +280,7 @@ function infoCard(){
   const f=['Ventas, gastos y resultado del mes','Sueldos por mes, hora o día, mensual o quincenal','Horarios y fichaje con QR','Mensajes al equipo','Cada persona ve solo lo suyo'];
   return `<div class="card grid auth"><h2>Primer mes gratis</h2><p style="margin:0">Probala en tu local sin pagar nada${CFGB.precio?`. Después, ${esc(CFGB.precio)} por mes`:''}. No hace falta tarjeta para empezar: tocá <b>Crear cuenta</b> y registrá tu local.</p>
    <div>${f.map(x=>`<div class="li" style="justify-content:flex-start;gap:10px"><span style="color:var(--teal);font-weight:700">✓</span><span>${x}</span></div>`).join('')}</div>
+   <p class="sm mut" style="margin:0">Tus datos, seguros: cada local está separado, cada persona ve solo lo suyo y descargás todo en Excel cuando quieras.</p>
    <div class="row"><a class="btn red" href="demo.html">Ver la demo</a>${wa?`<a class="btn ghost" href="${esc(wa)}" target="_blank" rel="noopener">Consultar por WhatsApp</a>`:''}</div></div>`;
 }
 
@@ -345,7 +346,7 @@ function V_onb(){
 }
 
 /* ---------- vistas del local ---------- */
-const NAV={socio:[['resumen','Resumen'],['caja','Ventas y gastos'],['equipo','Equipo'],['horarios','Horarios'],['fichaje','Fichaje'],['sueldos','Sueldos'],['mensajes','Mensajes'],['socios','Socios'],['ajustes','Ajustes']],
+const NAV={socio:[['resumen','Resumen'],['caja','Ventas y gastos'],['equipo','Equipo'],['horarios','Horarios'],['fichaje','Fichaje'],['sueldos','Sueldos'],['mensajes','Mensajes'],['socios','Socios'],['ajustes','Ajustes'],['historial','Historial']],
   admin:[['resumen','Resumen'],['caja','Ventas y gastos'],['equipo','Equipo'],['horarios','Horarios'],['fichaje','Fichaje'],['sueldos','Sueldos'],['mensajes','Mensajes'],['semana','Mi semana'],['fichar','Fichar'],['pagos','Mis pagos'],['datos','Mis datos']],
   empleado:[['semana','Mi semana'],['fichar','Fichar'],['inbox','Mensajes'],['pagos','Mis pagos'],['datos','Mis datos']]};
 const mesSel=()=>`<select data-ch="mes" aria-label="Mes">${meses().map(k=>`<option value="${k}"${k===mes?' selected':''}>${mesLabel(k)}</option>`).join('')}</select>`;
@@ -466,6 +467,7 @@ function V_ajustes(){
    <div class="fr"><label>Aportes del empleado %<input type="number" step="0.1" name="aportes" value="${c.aportes}"></label><label>Contribuciones patronales %<input type="number" step="0.1" name="contrib" value="${c.contrib}"></label></div>
    <p class="note" style="margin:0">Son valores de referencia. Ingresos Brutos y contribuciones dependen de la provincia, el tamaño de la empresa y el convenio (UTHGRA). Confirmalas con tu contador.</p>
    <div><button class="btn red">Guardar</button></div></form>
+  <div class="card grid"><h3>Tus datos</h3><p style="margin:0">La información de ${esc(L.nombre)} es tuya. Descargá todo en un Excel cuando quieras: ventas, gastos, equipo, fichajes, sueldos pagados, retiros y mensajes.</p><div class="row"><button class="btn red s" data-a="export">Descargar todo en Excel</button><button class="btn ghost s" data-a="nav" data-id="historial">Ver historial de cambios</button></div></div>
   ${linkBox()}</div>`;
 }
 
@@ -575,7 +577,70 @@ async function doFichar(tok){
   if(error)return showFicha({error:traducir(error.message)});
   await reloadFich();if(screen==='app')render();showFicha(data);
 }
-const VIEWS={admin:()=>'',fichar:V_fichar,fichaje:V_fichaje,resumen:V_resumen,caja:V_caja,equipo:V_equipo,horarios:V_horarios,sueldos:V_sueldos,mensajes:V_mensajes,socios:V_socios,ajustes:V_ajustes,semana:V_semana,inbox:V_inbox,pagos:V_pagos,datos:V_datos};
+
+/* ---------- historial y exportación ---------- */
+let AUD=[],audFiltro='',audLim=200;
+const TAB_AUD={ventas:'Ventas',gastos:'Gastos',miembros:'Equipo',fichajes:'Fichajes',pagos:'Sueldos',retiros:'Retiros',mensajes:'Mensajes',locales:'Ajustes'};
+async function loadAud(){const{data,error}=await sb.from('auditoria').select('*').eq('local_id',L.id).order('cuando',{ascending:false}).limit(audLim);if(error)toast(traducir(error.message));AUD=data||[]}
+const fecHora=iso=>new Date(iso).toLocaleString('es-AR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
+function descAud(a){
+  const o=a.antes||{},n=a.despues||{},r=a.accion==='DELETE'?o:n,ins=a.accion==='INSERT',del=a.accion==='DELETE';
+  const quien=id=>uName(id)!=='—'?uName(id):'un integrante del equipo';
+  switch(a.tabla){
+    case 'ventas':{const t=fmt(tot(r))+' del '+fLabel(r.fecha);return ins?'Cargó ventas por '+t:del?'Borró ventas por '+t:'Editó las ventas del '+fLabel(r.fecha)+' ('+fmt(tot(o))+' → '+fmt(tot(n))+')'}
+    case 'gastos':{const t=(r.descr||'')+' por '+fmt(r.monto)+' ('+fLabel(r.fecha)+')';return ins?'Cargó un gasto: '+t:del?'Borró un gasto: '+t:'Editó un gasto: '+t}
+    case 'miembros':{
+      if(ins)return 'Agregó a '+r.nombre+' al equipo';if(del)return 'Eliminó a '+r.nombre+' del equipo';
+      if(o.activo&&!n.activo)return 'Dio de baja a '+n.nombre;
+      const F={nombre:'el nombre',puesto:'el puesto',rol:'el acceso',tipo:'la modalidad',modo:'cómo se calcula el sueldo',monto:'el monto',frecuencia:'cada cuánto cobra',turnos:'los horarios',pct:'el porcentaje',tel:'el teléfono',emerg:'el contacto de emergencia',email:'el email',ingreso:'la fecha de ingreso'};
+      const ch=Object.keys(F).filter(k=>JSON.stringify(o[k])!==JSON.stringify(n[k])).map(k=>k==='monto'?'el monto ('+fmt(o.monto)+' → '+fmt(n.monto)+')':k==='pct'?'el porcentaje ('+o.pct+'% → '+n.pct+'%)':k==='tipo'?'la modalidad ('+(n.tipo==='blanco'?'a en blanco':'a período de prueba')+')':F[k]);
+      return 'Cambió '+(ch.join(', ')||'datos')+' de '+n.nombre}
+    case 'fichajes':{const h=hhmm(r.entrada)+' a '+(r.salida?hhmm(r.salida):'sin salida'),d=fLabel(ymd(new Date(r.entrada)));return ins?'Cargó a mano un fichaje de '+quien(r.miembro_id)+' ('+d+', '+h+')':del?'Borró un fichaje de '+quien(r.miembro_id)+' ('+d+')':'Corrigió el fichaje de '+quien(r.miembro_id)+' del '+d+' ('+hhmm(o.entrada)+' a '+(o.salida?hhmm(o.salida):'sin salida')+' → '+h+')'}
+    case 'pagos':return (del?'Desmarcó el pago de ':'Marcó pagado el sueldo de ')+quien(r.miembro_id)+' ('+perLargo(String(r.periodo))+')';
+    case 'retiros':return (del?'Borró un retiro de ':ins?'Registró un retiro de ':'Editó un retiro de ')+quien(r.miembro_id)+' por '+fmt(r.monto);
+    case 'mensajes':return (del?'Borró el mensaje "':'Envió el mensaje "')+(r.titulo||'')+'"';
+    case 'locales':{if(ins)return 'Registró el local';const ch=[];
+      if(o.nombre!==n.nombre)ch.push('cambió el nombre del local a '+n.nombre);
+      if(JSON.stringify(o.cfg)!==JSON.stringify(n.cfg))ch.push('cambió los ajustes de impuestos');
+      if(o.qr_token!==n.qr_token)ch.push('cambió el QR de fichaje');
+      if(o.lat!==n.lat||o.lng!==n.lng)ch.push('cambió la ubicación del local');
+      if(o.radio!==n.radio)ch.push('cambió el radio de fichaje a '+n.radio+' m');
+      if(o.prueba_hasta!==n.prueba_hasta||o.pagado_hasta!==n.pagado_hasta)ch.push('actualizó la suscripción');
+      const t=ch.join(', ')||'cambió los ajustes';return t[0].toUpperCase()+t.slice(1)}
+  }
+  return 'Hizo un cambio';
+}
+function V_historial(){
+  const list=AUD.filter(a=>!audFiltro||a.tabla===audFiltro);
+  return `<div class="head"><div class="sp"><h1>Historial de cambios</h1><p class="mut" style="margin:6px 0 0">Quién cargó, cambió o borró cada cosa. Nadie puede editarlo ni borrarlo.</p></div><select data-ch="audf" aria-label="Filtrar" style="width:auto"><option value="">Todo</option>${Object.entries(TAB_AUD).map(([k,t])=>`<option value="${k}"${k===audFiltro?' selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="card">${list.map(a=>`<div class="li" style="align-items:flex-start"><span style="display:flex;flex-direction:column;gap:2px"><span>${esc(descAud(a))}</span><span class="sm mut">${esc(a.quien_nombre||'Sistema')} · ${esc(fecHora(a.cuando))}</span></span><span class="badge neu">${esc(TAB_AUD[a.tabla]||a.tabla)}</span></div>`).join('')||'<p class="mut">Todavía no hay cambios registrados.</p>'}
+  ${AUD.length>=audLim?'<div style="margin-top:12px"><button class="btn ghost s" data-a="audmas">Ver más</button></div>':''}</div>`;
+}
+const XLSX_LIB='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+async function fetchAll(t,order){let out=[],i=0;for(;;){const{data,error}=await sb.from(t).select('*').eq('local_id',L.id).order(order,{ascending:true}).range(i,i+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;i+=1000}return out}
+async function exportar(){
+  toast('Preparando el archivo…');
+  try{
+    await loadScript(XLSX_LIB);
+    const[ven,gas,mie,fic,pag,ret,msg]=await Promise.all([fetchAll('ventas','fecha'),fetchAll('gastos','fecha'),fetchAll('miembros','nombre'),fetchAll('fichajes','entrada'),fetchAll('pagos','periodo'),isS()?fetchAll('retiros','fecha'):[],fetchAll('mensajes','creado_en')]);
+    const nom=id=>(mie.find(m=>m.id===id)||{}).nombre||'';
+    const dt=iso=>iso?new Date(iso).toLocaleString('es-AR',{hour12:false}):'';
+    const sheets={
+      'Ventas':ven.map(v=>({Fecha:v.fecha,Efectivo:+v.efectivo,Tarjetas:+v.tarjeta,'QR / transferencia':+v.qr,Total:tot(v),Nota:v.nota||''})),
+      'Gastos':gas.map(g=>({Fecha:g.fecha,'Categoría':g.cat,Detalle:g.descr,Monto:+g.monto,'Factura A':g.fact_a?'Sí':'No'})),
+      'Equipo':mie.map(m=>({Nombre:m.nombre,Email:m.email,Puesto:m.puesto,Acceso:m.rol,Modalidad:m.rol==='socio'?'':m.tipo==='blanco'?'En blanco':'Período de prueba','Cómo se calcula':m.rol==='socio'?'':{mensual:'Sueldo mensual',hora:'Por hora',dia:'Por día'}[m.modo],Monto:+m.monto,'Cada cuánto cobra':m.frecuencia==='quincenal'?'Cada 15 días':'Mensual',...(m.rol==='socio'?{'Porcentaje socio':+m.pct}:{}),'Teléfono':m.tel||'',Ingreso:m.ingreso||'',Activo:m.activo?'Sí':'No',...Object.fromEntries(DIAS.map((d,i)=>[d,(m.turnos||[])[i]||'']))})),
+      'Fichajes':fic.map(f=>({Persona:nom(f.miembro_id),Entrada:dt(f.entrada),Salida:dt(f.salida),Horas:f.salida?Math.round(fDur(f)*100)/100:'','Cargado a mano':f.manual?'Sí':'No'})),
+      'Sueldos pagados':pag.map(p=>({Persona:nom(p.miembro_id),'Período':perLargo(String(p.periodo)),'Fecha de pago':p.fecha})),
+      ...(isS()?{'Retiros de socios':ret.map(r=>({Socio:nom(r.miembro_id),Fecha:r.fecha,Monto:+r.monto}))}:{}),
+      'Mensajes':msg.map(m=>({Fecha:dt(m.creado_en),Para:m.para?nom(m.para):'Todo el equipo','Título':m.titulo,Mensaje:m.texto,De:m.de_nombre||''}))
+    };
+    const wb=XLSX.utils.book_new();
+    for(const[name,rows]of Object.entries(sheets))XLSX.utils.book_append_sheet(wb,rows.length?XLSX.utils.json_to_sheet(rows):XLSX.utils.aoa_to_sheet([['Sin datos']]),name);
+    XLSX.writeFile(wb,`Brigada - ${String(L.nombre).replace(/[\\/:*?"<>|]/g,'')} - ${HOY}.xlsx`);
+    toast('Listo: el Excel se descargó');
+  }catch(e){toast('No se pudo generar el archivo. Probá de nuevo.')}
+}
+const VIEWS={historial:V_historial,admin:()=>'',fichar:V_fichar,fichaje:V_fichaje,resumen:V_resumen,caja:V_caja,equipo:V_equipo,horarios:V_horarios,sueldos:V_sueldos,mensajes:V_mensajes,socios:V_socios,ajustes:V_ajustes,semana:V_semana,inbox:V_inbox,pagos:V_pagos,datos:V_datos};
 function render(){
   const root=$('#root');
   if(screen==='loading'){root.innerHTML=V_loading();return}
@@ -622,7 +687,9 @@ const ACT={
   forgot:async()=>{const em=($('#a-email')||{}).value;if(!em)return toast('Escribí tu email arriba');const{error}=await sb.auth.resetPasswordForEmail(em.trim(),{redirectTo:APP_URL});toast(error?traducir(error.message):'Te mandamos un email para cambiar la contraseña')},
   retry:()=>afterLogin(),
   logout:async()=>{await sb.auth.signOut();session=null;me=null;L=null;mems=[];SUPER=false;ADM=[];authMode='login';authMsg='';screen='auth';render()},
-  nav:async id=>{await stopScan();if(id==='admin')return openAdmin('app');view=id;render();scrollTo(0,0)},
+  nav:async id=>{await stopScan();if(id==='admin')return openAdmin('app');if(id==='historial'){audLim=200;await loadAud()}view=id;render();scrollTo(0,0)},
+  export:()=>exportar(),
+  audmas:async()=>{audLim+=300;await loadAud();render()},
   admin:id=>openAdmin(id||'onb'),
   admback:()=>{screen='app';if(view==='admin')view='';render()},
   admreload:()=>openAdmin(),
@@ -690,6 +757,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   try{await fn(new FormData(f),f)}catch(err){}finally{if(b&&b.isConnected)b.disabled=false}});
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.ch==='mes'){mes=t.value;render()}
+  else if(t.dataset.ch==='audf'){audFiltro=t.value;render()}
   else if(t.dataset.ch==='local'){const m=mems.find(x=>x.local_id===t.value);if(m)enterLocal(m)}
   else if(t.dataset.ch==='turno'){const u=S.users.find(x=>x.id===t.dataset.id),v=t.value.trim();if(v&&!durH(v)){toast('Formato: 19:00-01:00');return}
     const nt=u.turnos.slice();nt[+t.dataset.i]=v;try{await q(sb.from('miembros').update({turnos:nt}).eq('id',u.id),'Horario guardado');u.turnos=nt;const h=document.getElementById('hs-'+u.id);if(h)h.textContent=hsSem(u)}catch(err){t.value=u.turnos[+t.dataset.i]}}});
