@@ -105,6 +105,11 @@ main{padding:clamp(20px,3vw,40px);max-width:1240px;width:100%}
 .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px;margin-top:4px}
 .kcard{background:var(--pan);border-radius:16px;padding:16px;border-top:6px solid var(--teal);display:flex;flex-direction:column;gap:10px}.kcard.tarde{border-top-color:var(--red)}
 .sendbar{display:none}
+.tk{max-width:100%;margin:0 auto;background:#fff;color:#000;font:13px/1.45 'Courier New',ui-monospace,monospace;padding:14px 12px;box-shadow:0 2px 14px rgba(0,0,0,.14);border-radius:4px}
+.tk .c,#ticket .c{text-align:center}.tk .r,#ticket .r{display:flex;justify-content:space-between;gap:8px}.tk .r span:last-child,#ticket .r span:last-child{white-space:nowrap}.tk .r span:first-child,#ticket .r span:first-child{flex:1 1 0;overflow-wrap:anywhere}
+.tk hr,#ticket hr{border:0;border-top:1px dashed #000;margin:6px 0}.tk .big,#ticket .big{font-size:1.2em;font-weight:700}
+#ticket{display:none}
+@media print{body.ptk *{visibility:hidden!important}body.ptk #ticket,body.ptk #ticket *{visibility:visible!important}body.ptk #ticket{display:block;position:absolute;left:0;top:0;width:var(--tw,80mm);box-sizing:border-box;padding:2mm 3mm;color:#000;background:#fff;font:var(--tf,11pt)/1.35 'Courier New',monospace}}
 @media(max-width:700px){#toast{bottom:86px}}
 @media(max-width:700px){.plano{aspect-ratio:3/4}.mgrid>.card:last-child{order:-1}
 .sendbar{display:flex;position:sticky;bottom:10px;margin-top:14px;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:4}}
@@ -533,7 +538,7 @@ function V_mesa(){
     <div class="grid" style="gap:8px;margin-top:6px">
      ${nuevos.length?`<button class="btn red" data-a="enviar">Enviar a cocina y barra (${sum(nuevos.map(i=>i.cant))})</button>`:''}
      ${o.items.some(i=>i.st==='listo')?`<button class="btn" style="background:var(--teal);color:#fff" data-a="entregar">Ya lo serví</button>`:''}
-     <div class="row">${o.estado!=='cuenta'&&tot?`<button class="btn ghost s" data-a="pcuenta">Pidió la cuenta</button>`:''}<button class="btn ghost s" data-a="mpers">Cambiar personas</button>${tot?`<button class="btn s" data-a="cobrar">Cobrar</button>`:`<button class="btn link s" data-a="mcerrar">Liberar mesa</button>`}</div>
+     <div class="row">${o.estado!=='cuenta'&&tot?`<button class="btn ghost s" data-a="pcuenta">Pidió la cuenta</button>`:''}<button class="btn ghost s" data-a="mpers">Cambiar personas</button>${tot?`<button class="btn ghost s" data-a="tkpre">Imprimir precuenta</button>`:''}${tot?`<button class="btn s" data-a="cobrar">Cobrar</button>`:`<button class="btn link s" data-a="mcerrar">Liberar mesa</button>`}</div>
     </div></div>
    <div class="card"><h3>Carta</h3>
     <div class="tabs" style="flex-wrap:wrap;margin-top:10px">${SL().cats.map(c=>`<button class="${c.id===catSel?'on':''}" data-a="cat" data-id="${esc(c.id)}">${esc(c.nombre)}</button>`).join('')}</div>
@@ -548,7 +553,7 @@ function V_cocina(){
   <div class="tabs"><button class="${cocSector==='cocina'?'on':''}" data-a="csec" data-id="cocina">Cocina (${pend('cocina').length})</button><button class="${cocSector==='barra'?'on':''}" data-a="csec" data-id="barra">Barra (${pend('barra').length})</button></div>
   <div class="kgrid">${ks.map(k=>{const mi=minDesde(k.hora);return `<div class="kcard${mi>=15?' tarde':''}"><div class="row" style="justify-content:space-between"><span style="font-family:Archivo,Inter,sans-serif;font-weight:800;font-size:26px">Mesa ${esc(mesaNom(k.mesa))}</span><span class="badge ${mi>=15?'pend':'neu'}">${mi} min</span></div><span class="sm mut">${esc(uName(k.mozo))} · ${hm(k.hora)}</span>
     <div>${k.items.map(i=>`<div style="padding:6px 0;border-top:1px solid var(--line)"><b style="font-size:20px">${i.cant}×</b> <span style="font-size:19px">${esc(i.nombre)}</span>${i.nota?`<div style="color:var(--redink);font-weight:600">${esc(i.nota)}</div>`:''}</div>`).join('')}</div>
-    <button class="btn red" data-a="klisto" data-id="${esc(k.id)}">Listo</button></div>`}).join('')||'<div class="card"><p class="mut" style="margin:0">No hay comandas pendientes.</p></div>'}</div>
+    <div class="row" style="flex-wrap:nowrap"><button class="btn red" style="flex:1" data-a="klisto" data-id="${esc(k.id)}">Listo</button><button class="btn ghost s" data-a="tkcom" data-id="${esc(k.id)}">Imprimir</button></div></div>`}).join('')||'<div class="card"><p class="mut" style="margin:0">No hay comandas pendientes.</p></div>'}</div>
   ${hechos.length?`<h3 style="margin:24px 0 8px">Recién terminadas</h3><div class="card">${hechos.map(k=>`<div class="li"><span>Mesa ${esc(mesaNom(k.mesa))} · ${k.items.map(i=>i.cant+'× '+esc(i.nombre)).join(', ')}</span><button class="btn link s" data-a="kundo" data-id="${esc(k.id)}">Deshacer</button></div>`).join('')}</div>`:''}`;
 }
 function V_carta(){
@@ -571,7 +576,7 @@ function V_arqueo(){
   <div class="result" style="margin-bottom:16px"><div><span>Efectivo que tendría que haber</span><b>${fmt(esp)}</b></div><div class="sm">Inicial ${fmt(c.inicial)} + efectivo cobrado ${fmt(ef)}</div></div>
   <div class="kpis" style="margin-bottom:16px"><div class="card kpi"><span class="mut sm">Efectivo</span><b>${fmt(ef)}</b></div><div class="card kpi"><span class="mut sm">Tarjetas</span><b>${fmt(ta)}</b></div><div class="card kpi"><span class="mut sm">QR / transferencia</span><b>${fmt(qr)}</b></div><div class="card kpi"><span class="mut sm">Total cobrado</span><b>${fmt(ef+ta+qr)}</b></div></div>
   <div class="grid g2" style="align-items:start">
-   <div class="card"><h3>Cobros del turno</h3>${cs.slice().reverse().map(x=>`<div class="li"><span>Mesa ${esc(x.mesa)} · <span class="mut">${hm(x.hora)} · ${esc(x.mozo)}</span>${x.desc?`<br><span class="sm mut">Descuento ${x.desc}%</span>`:''}</span><b>${fmt(x.total)}</b></div>`).join('')||'<p class="mut">Todavía no se cobró ninguna mesa en este turno.</p>'}</div>
+   <div class="card"><h3>Cobros del turno</h3>${cs.slice().reverse().map(x=>`<div class="li"><span>Mesa ${esc(x.mesa)} · <span class="mut">${hm(x.hora)} · ${esc(x.mozo)}</span>${x.desc?`<br><span class="sm mut">Descuento ${x.desc}%</span>`:''}</span><span class="row" style="flex-wrap:nowrap;gap:8px"><b>${fmt(x.total)}</b><button class="btn link s" data-a="tkcob" data-id="${esc(x.id)}">Ticket</button></span></div>`).join('')||'<p class="mut">Todavía no se cobró ninguna mesa en este turno.</p>'}</div>
    <form class="card grid" data-f="ccerrar"><h3>Cerrar caja</h3><label>Efectivo contado<input type="number" name="contado" min="0" required inputmode="numeric" placeholder="${esp}"></label><p class="note" style="margin:0">Contá los billetes de la caja y escribí el total. La diferencia queda registrada.</p><div><button class="btn red">Cerrar caja</button></div></form>
   </div>${histHtml}`;
 }
@@ -624,6 +629,39 @@ document.addEventListener('pointermove',e=>{if(!drag)return;if(Math.abs(e.client
 document.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;if(d.moved){const m=SL().mesas.find(z=>z.id===d.id);if(m){m.x=Math.round(d.x*10)/10;m.y=Math.round(d.y*10)/10;save()}d.b.dataset.dragged='1';setTimeout(()=>{delete d.b.dataset.dragged},80)}});
 setInterval(()=>{if(me&&['salon','mesa','cocina'].includes(view)&&$('#modal').hidden&&!drag&&!document.activeElement.matches('input,select,textarea'))render()},30000);
 
+
+/* ---------- tickets para imprimir ---------- */
+let TK={html:'',titulo:''};
+const tkMoney=n=>'$ '+Math.round(n||0).toLocaleString('es-AR');
+const tkFH=d=>new Date(d).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+const tkR=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
+const tkHead=t=>`<div class="c big">${esc(S.local.nombre)}</div>${S.local.ciudad?`<div class="c">${esc(S.local.ciudad)}</div>`:''}<hr><div class="c big">${t}</div>`;
+const tkFoot=`<hr><div class="c">NO VÁLIDO COMO FACTURA</div><div class="c">¡Gracias por su visita!</div>`;
+function tkPrecuenta(o){
+  const tot=itemsTot(o);
+  return tkHead('PRECUENTA')+`<div>Mesa ${esc(mesaNom(o.mesa))} · ${o.personas} pers.</div><div>Atendió: ${esc(uName(o.mozo))}</div><div>${tkFH(Date.now())}</div><hr>`+
+   o.items.map(i=>{const p=prod(i.p);return tkR(`${i.cant} x ${esc(p.nombre)}`,tkMoney(p.precio*i.cant))}).join('')+`<hr><div class="big">${tkR('TOTAL',tkMoney(tot))}</div>`+
+   (o.personas>1?tkR(`Por persona (${o.personas})`,tkMoney(tot/o.personas)):'')+tkFoot;
+}
+function tkCobro(c){
+  return tkHead('COMPROBANTE DE PAGO')+`<div>Mesa ${esc(c.mesa)} · ${c.personas} pers.</div><div>Atendió: ${esc(c.mozo)}</div><div>${tkFH(c.hora)}</div><hr>`+
+   c.items.map(i=>tkR(`${i.c} x ${esc(i.n)}`,tkMoney(i.p*i.c))).join('')+`<hr>${tkR('Subtotal',tkMoney(c.subtotal))}${c.desc?tkR(`Descuento ${c.desc}%`,'- '+tkMoney(c.subtotal-c.total)):''}<div class="big">${tkR('TOTAL',tkMoney(c.total))}</div><hr>`+
+   (c.efectivo?tkR('Efectivo',tkMoney(c.efectivo+(c.vuelto||0))):'')+(c.tarjeta?tkR('Tarjeta',tkMoney(c.tarjeta)):'')+(c.qr?tkR('QR / transferencia',tkMoney(c.qr)):'')+(c.vuelto?tkR('Vuelto',tkMoney(c.vuelto)):'')+tkFoot;
+}
+function tkComanda(k){
+  return `<div class="c big">${k.sector==='barra'?'BARRA':'COCINA'}</div><hr><div class="big">Mesa ${esc(mesaNom(k.mesa))}</div><div>${esc(uName(k.mozo))} · ${tkFH(k.hora)}</div><hr>`+
+   k.items.map(i=>`<div class="big">${i.cant} x ${esc(i.nombre)}</div>${i.nota?`<div>  &gt; ${esc(i.nota)}</div>`:''}`).join('');
+}
+function openTicket(html,titulo){
+  TK={html,titulo};const pa=SL().papel||80;
+  $('#sheet').innerHTML=`<div class="grid"><div class="row"><h2 class="sp">${esc(titulo)}</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div>
+   <div class="row" style="gap:8px"><span class="sm mut">Papel:</span><button type="button" class="btn s ${pa===80?'':'ghost'}" data-a="tkpapel" data-id="80">80 mm</button><button type="button" class="btn s ${pa===58?'':'ghost'}" data-a="tkpapel" data-id="58">58 mm</button></div>
+   <div class="tk" style="width:${pa===58?219:302}px">${html}</div>
+   <div class="row"><button type="button" class="btn red" data-a="tkprint">Imprimir</button><button type="button" class="btn ghost" data-a="close">Listo</button></div>
+   <p class="note" style="margin:0">Elegí tu impresora de tickets en la ventana de impresión. Si no se abre, es porque el visor de Claude no permite imprimir: probalo desde brigada-app-nine.vercel.app/demo.html.</p></div>`;
+  $('#modal').hidden=false;
+}
+{const t=document.createElement('div');t.id='ticket';document.body.appendChild(t);window.addEventListener('afterprint',()=>document.body.classList.remove('ptk'))}
 const VIEWS={salon:V_salon,mesa:V_mesa,cocina:V_cocina,carta:V_carta,arqueo:V_arqueo,fichar:V_fichar,fichaje:V_fichaje,resumen:V_resumen,caja:V_caja,equipo:V_equipo,horarios:V_horarios,sueldos:V_sueldos,mensajes:V_mensajes,socios:V_socios,ajustes:V_ajustes,semana:V_semana,inbox:V_inbox,pagos:V_pagos,datos:V_datos};
 function render(){
   const root=$('#root');
@@ -676,6 +714,11 @@ const ACT={
   mpers:()=>openPers(),
   mcerrar:(id,t)=>twoStep(t,()=>{SL().ordenes=SL().ordenes.filter(o=>o.mesa!==mesaSel);save();view='salon';render()}),
   cobrar:()=>openCobro(),
+  tkpre:()=>{const o=ordenDe(mesaSel);if(!o)return;if(o.estado!=='cuenta'){o.estado='cuenta';save();render()}openTicket(tkPrecuenta(o),'Precuenta · Mesa '+mesaNom(o.mesa))},
+  tkcob:id=>{const c=SL().cobros.find(x=>x.id===id);if(c)openTicket(tkCobro(c),'Comprobante · Mesa '+c.mesa)},
+  tkcom:id=>{const k=SL().comandas.find(x=>x.id===id);if(k)openTicket(tkComanda(k),'Comanda · Mesa '+mesaNom(k.mesa))},
+  tkpapel:id=>{SL().papel=+id;save();openTicket(TK.html,TK.titulo)},
+  tkprint:()=>{const t=$('#ticket');t.innerHTML=TK.html;t.style.setProperty('--tw',(SL().papel||80)+'mm');t.style.setProperty('--tf',(SL().papel===58?'9pt':'11pt'));document.body.classList.add('ptk');try{window.print()}catch(e){toast('Este visor no permite imprimir')}setTimeout(()=>document.body.classList.remove('ptk'),1500)},
   cfill:id=>{const f=$('#sheet form');if(!f)return;const tt=cobroTot(f);['efectivo','tarjeta','qr'].forEach(k=>f[k].value=k===id?tt:0);f.cobroUpd()},
   csec:id=>{cocSector=id;render()},
   klisto:id=>{const k=SL().comandas.find(x=>x.id===id);if(!k)return;k.listo=true;SL().ordenes.forEach(o=>o.items.forEach(i=>{if(i.com===id&&i.st==='cocina')i.st='listo'}));save();render();toast('Mesa '+mesaNom(k.mesa)+': listo, se le avisa al mozo')},
@@ -706,11 +749,11 @@ const FORM={
   cobro:(d,f)=>{const o=ordenDe(mesaSel);if(!o)return;const t=cobroTot(f),ta=+d.get('tarjeta')||0,qr=+d.get('qr')||0,efIn=+d.get('efectivo')||0;
     if(ta+qr>t)return toast('Tarjeta y QR suman más que el total');if(efIn+ta+qr<t)return toast('Falta cobrar '+fmt(t-efIn-ta-qr));
     const ef=t-ta-qr,now=new Date().toISOString();
-    SL().cobros.push({id:uid(),fecha:HOY,hora:now,mesa:mesaNom(o.mesa),mozo:uName(o.mozo),personas:o.personas,subtotal:+f.dataset.sub,desc:+d.get('desc')||0,total:t,efectivo:ef,tarjeta:ta,qr,items:o.items.map(i=>({n:prod(i.p).nombre,c:i.cant,p:prod(i.p).precio}))});
+    const cob={id:uid(),fecha:HOY,hora:now,vuelto:Math.max(0,efIn-ef),mesa:mesaNom(o.mesa),mozo:uName(o.mozo),personas:o.personas,subtotal:+f.dataset.sub,desc:+d.get('desc')||0,total:t,efectivo:ef,tarjeta:ta,qr,items:o.items.map(i=>({n:prod(i.p).nombre,c:i.cant,p:prod(i.p).precio}))};SL().cobros.push(cob);
     let v=S.ventas.find(x=>x.fecha===HOY&&x.origen==='salon');if(!v){v={id:uid(),fecha:HOY,efectivo:0,tarjeta:0,qr:0,nota:'Salón: cobros de mesas',origen:'salon'};S.ventas.push(v)}
     v.efectivo+=ef;v.tarjeta+=ta;v.qr+=qr;
     SL().ordenes=SL().ordenes.filter(x=>x!==o);SL().comandas=SL().comandas.filter(k=>k.mesa!==o.mesa);
-    save();$('#modal').hidden=true;view='salon';render();toast('Cobrado '+fmt(t)+(efIn>ef?' · Vuelto '+fmt(efIn-ef):'')+'. Ya figura en Ventas.')},
+    save();view='salon';render();openTicket(tkCobro(cob),'Cobrado · Mesa '+cob.mesa);toast('Cobrado '+fmt(t)+(efIn>ef?' · Vuelto '+fmt(efIn-ef):'')+'. Ya figura en Ventas.')},
   cabrir:d=>{SL().caja={abierta:new Date().toISOString(),inicial:+d.get('inicial')||0,quien:me.nombre};save();render();toast('Caja abierta')},
   ccerrar:d=>{const c=SL().caja;if(!c)return;const cs=SL().cobros.filter(x=>x.hora>=c.abierta),ef=sum(cs.map(x=>x.efectivo)),ta=sum(cs.map(x=>x.tarjeta)),qr=sum(cs.map(x=>x.qr)),esp=c.inicial+ef,cont=+d.get('contado')||0;
     SL().cierres.push({...c,cerrada:new Date().toISOString(),quien:me.nombre,ef,ta,qr,esperado:esp,contado:cont,dif:cont-esp});SL().caja=null;save();render();toast(cont===esp?'Caja cerrada: justa':'Caja cerrada con diferencia de '+fmt(cont-esp))},
