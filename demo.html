@@ -496,6 +496,10 @@ function seedSalon(){
 }
 if(!S.salon){S.salon=seedSalon();save()}
 const SL=()=>S.salon;
+if(!SL().zonas){SL().zonas=[{id:'z1',nombre:'Adentro'},{id:'z2',nombre:'Afuera'}];SL().mesas.forEach(m=>{m.zona=m.zona||'z1'});
+  [['A1',8,14],['A2',32,14],['A3',56,14],['A4',8,50],['A5',32,50],['A6',56,50]].forEach(([n,x,y])=>{if(!SL().mesas.some(m=>m.nombre===n))SL().mesas.push({id:'m'+n,nombre:n,x,y,f:'r',zona:'z2'})});save()}
+let zonaSel=SL().zonas[0].id;
+const zonaNom=id=>(SL().zonas.find(z=>z.id===id)||{nombre:''}).nombre;
 const isGestor=()=>me&&(me.rol==='socio'||me.rol==='admin');
 const prod=id=>SL().prods.find(p=>p.id===id)||{nombre:'Producto borrado',precio:0,cat:''};
 const catOf=p=>SL().cats.find(c=>c.id===p.cat)||{sector:'cocina'};
@@ -517,9 +521,12 @@ function V_salon(){
   const os=SL().ordenes,pers=sum(os.map(o=>o.personas)),listos=os.filter(o=>o.items.some(i=>i.st==='listo')).length;
   return `<div class="head"><div class="sp"><h1>Salón</h1><p class="mut" style="margin:6px 0 0">${os.length} ${os.length===1?'mesa ocupada':'mesas ocupadas'} · ${pers} personas · ${fmt(sum(os.map(itemsTot)))} abierto${listos?` · <b style="color:var(--teal)">${listos} con pedidos listos</b>`:''}</p></div>${isGestor()?`<button class="btn ${salonEdit?'red':'ghost'}" data-a="sedit">${salonEdit?'Terminar de editar':'Editar plano'}</button>`:''}</div>
   ${salonEdit?`<div class="sus"><span class="sp">Arrastrá las mesas para acomodarlas. Tocá una para cambiarle el nombre, la forma o borrarla.</span><button class="btn s" data-a="smadd" data-id="c">+ Mesa cuadrada</button><button class="btn s" data-a="smadd" data-id="r">+ Mesa redonda</button></div>`:''}
-  <div class="plano${salonEdit?' edit':''}" id="plano">${SL().mesas.map(mesaBtn).join('')}</div>
+  ${(()=>{if(!SL().zonas.some(z=>z.id===zonaSel))zonaSel=SL().zonas[0].id;return ''})()}
+  <div class="tabs" style="flex-wrap:wrap">${SL().zonas.map(z=>{const ms=SL().mesas.filter(m=>m.zona===z.id),oc=ms.filter(m=>ordenDe(m.id)).length,ls=ms.some(m=>{const o=ordenDe(m.id);return o&&o.items.some(i=>i.st==='listo')});return `<button class="${z.id===zonaSel?'on':''}" data-a="zona" data-id="${esc(z.id)}">${esc(z.nombre)} · ${oc}/${ms.length}${ls?' <span style="color:var(--teal)">●</span>':''}</button>`}).join('')}${salonEdit?'<button data-a="zadd">+ Zona</button>':''}</div>
+  ${salonEdit?`<div class="row" style="margin-bottom:12px"><button class="btn ghost s" data-a="zren">Renombrar "${esc(zonaNom(zonaSel))}"</button>${SL().zonas.length>1?`<button class="btn link s" data-a="zdel">Borrar zona</button>`:''}</div>`:''}
+  <div class="plano${salonEdit?' edit':''}" id="plano">${SL().mesas.filter(m=>m.zona===zonaSel).map(mesaBtn).join('')||'<p class="mut" style="padding:20px">Esta zona no tiene mesas. Tocá Editar plano y agregá algunas.</p>'}</div>
   <div class="leg2"><span><i class="lib"></i>Libre</span><span><i class="ocu"></i>Ocupada</span><span><i class="lst"></i>Pedido listo para servir</span><span><i class="cta"></i>Pidió la cuenta</span></div>
-  <p class="note">Datos de ejemplo. Tocá una mesa libre para abrirla o una ocupada para ver y cargar el pedido.</p>`;
+  <p class="note">Datos de ejemplo. Tocá una mesa libre para abrirla o una ocupada para ver y cargar el pedido. El número de cada zona es mesas ocupadas / total; el punto verde avisa que hay un pedido listo.</p>`;
 }
 function mesaBtn(m){
   const o=ordenDe(m.id),cls=!o?'lib':o.estado==='cuenta'?'cta':o.items.some(i=>i.st==='listo')?'lst':'ocu';
@@ -530,7 +537,7 @@ function V_mesa(){
   if(!o){view='salon';return V_salon()}
   const nuevos=o.items.filter(i=>i.st==='nuevo'),tot=itemsTot(o),ps=SL().prods.filter(p=>p.cat===catSel&&p.disp);
   const stB={nuevo:'<span class="badge pend">Sin enviar</span>',cocina:'<span class="badge neu">En preparación</span>',listo:'<span class="badge ok">Listo para servir</span>',entregado:''};
-  return `<div class="head"><div class="sp"><button class="btn link s" data-a="nav" data-id="salon" style="padding:0">← Volver al salón</button><h1 style="margin-top:6px">Mesa ${esc(m.nombre)}</h1><p class="mut" style="margin:6px 0 0">${o.personas} personas · ${esc(uName(o.mozo))} · abierta hace ${durTxt(minDesde(o.abierta))}</p></div>${o.estado==='cuenta'?'<span class="badge pend" style="font-size:15px">Pidió la cuenta</span>':''}</div>
+  return `<div class="head"><div class="sp"><button class="btn link s" data-a="nav" data-id="salon" style="padding:0">← Volver al salón</button><h1 style="margin-top:6px">Mesa ${esc(m.nombre)}</h1><p class="mut" style="margin:6px 0 0">${esc(zonaNom(m.zona))} · ${o.personas} personas · ${esc(uName(o.mozo))} · abierta hace ${durTxt(minDesde(o.abierta))}</p></div>${o.estado==='cuenta'?'<span class="badge pend" style="font-size:15px">Pidió la cuenta</span>':''}</div>
   <div class="grid g2 mgrid" style="align-items:start">
    <div class="card"><h3>Pedido</h3>
     ${o.items.length?o.items.map(i=>{const p=prod(i.p);return `<div class="li" style="align-items:center"><span style="display:flex;flex-direction:column;gap:4px"><span><b>${i.cant}×</b> ${esc(p.nombre)}</span>${i.nota?`<span class="sm mut">${esc(i.nota)}</span>`:''}${stB[i.st]?`<span>${stB[i.st]}</span>`:''}${i.st==='nuevo'?`<button class="btn link s" style="padding:0;min-height:28px;align-self:flex-start;text-align:left" data-a="inota" data-id="${esc(i.id)}">${i.nota?'Cambiar aclaración':'+ Aclaración'}</button>`:''}</span><span class="row" style="flex-wrap:nowrap;gap:6px">${i.st==='nuevo'?`<button class="qb" data-a="iq" data-id="${esc(i.id)}" data-d="-1" aria-label="Uno menos">−</button><button class="qb" data-a="iq" data-id="${esc(i.id)}" data-d="1" aria-label="Uno más">+</button>`:''}<b style="min-width:84px;text-align:right">${fmt(p.precio*i.cant)}</b></span></div>`}).join(''):'<p class="mut">Todavía no hay nada cargado. Elegí productos de la carta.</p>'}
@@ -588,10 +595,15 @@ function openAbrir(mid){
    <div><button class="btn red">Abrir mesa</button></div></form>`;
   $('#modal').hidden=false;
 }
+function openZona(id){
+  const z=SL().zonas.find(x=>x.id===id);
+  $('#sheet').innerHTML=`<form class="grid" data-f="zona" data-id="${esc(id)}"><div class="row"><h2 class="sp">${z?'Renombrar zona':'Nueva zona'}</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div><label>Nombre<input name="nombre" value="${esc(z?z.nombre:'')}" required maxlength="24" placeholder="Ej.: Terraza, Vereda, Planta alta"></label><div><button class="btn red">Guardar</button></div></form>`;
+  $('#modal').hidden=false;$('#sheet input').focus();
+}
 function openMesaEdit(mid){
   const m=SL().mesas.find(x=>x.id===mid);if(!m)return;const o=ordenDe(mid);
   $('#sheet').innerHTML=`<form class="grid" data-f="mesaedit" data-id="${esc(mid)}"><div class="row"><h2 class="sp">Mesa ${esc(m.nombre)}</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div>
-   <div class="fr"><label>Nombre o número<input name="nombre" value="${esc(m.nombre)}" required maxlength="12"></label><label>Forma<select name="f">${[['c','Cuadrada'],['r','Redonda'],['b','Barra']].map(([k,t])=>`<option value="${k}"${m.f===k?' selected':''}>${t}</option>`).join('')}</select></label></div>
+   <div class="fr"><label>Nombre o número<input name="nombre" value="${esc(m.nombre)}" required maxlength="12"></label><label>Forma<select name="f">${[['c','Cuadrada'],['r','Redonda'],['b','Barra']].map(([k,t])=>`<option value="${k}"${m.f===k?' selected':''}>${t}</option>`).join('')}</select></label><label>Zona<select name="zona">${SL().zonas.map(z=>`<option value="${esc(z.id)}"${m.zona===z.id?' selected':''}>${esc(z.nombre)}</option>`).join('')}</select></label></div>
    <div class="row"><button class="btn red">Guardar</button>${o?'<span class="sm mut">Está ocupada: no se puede borrar.</span>':`<span class="sp"></span><button type="button" class="btn link" data-a="smdel" data-id="${esc(mid)}">Borrar mesa</button>`}</div></form>`;
   $('#modal').hidden=false;
 }
@@ -700,7 +712,11 @@ const ACT={
   nav:id=>{if(id!=='salon')salonEdit=false;view=id;render();scrollTo(0,0)},
   mesa:(id,t)=>{if(salonEdit){if(t.dataset.dragged)return;return openMesaEdit(id)}if(ordenDe(id)){mesaSel=id;view='mesa';render();scrollTo(0,0)}else openAbrir(id)},
   sedit:()=>{salonEdit=!salonEdit;render()},
-  smadd:id=>{let n=SL().mesas.length+1;while(SL().mesas.some(m=>m.nombre===String(n)))n++;SL().mesas.push({id:'m'+uid(),nombre:String(n),x:42,y:40,f:id});save();render();toast('Mesa '+n+' agregada: arrastrala a su lugar')},
+  zona:id=>{zonaSel=id;render()},
+  zadd:()=>openZona(''),
+  zren:()=>openZona(zonaSel),
+  zdel:(id,t)=>{if(SL().mesas.some(m=>m.zona===zonaSel))return toast('Primero mové o borrá las mesas de esta zona');twoStep(t,()=>{SL().zonas=SL().zonas.filter(z=>z.id!==zonaSel);zonaSel=SL().zonas[0].id;save();render()})},
+  smadd:id=>{let n=SL().mesas.length+1;while(SL().mesas.some(m=>m.nombre===String(n)))n++;SL().mesas.push({id:'m'+uid(),nombre:String(n),x:42,y:40,f:id,zona:zonaSel});save();render();toast('Mesa '+n+' agregada: arrastrala a su lugar')},
   smdel:(id,t)=>twoStep(t,()=>{SL().mesas=SL().mesas.filter(m=>m.id!==id);save();close();render()}),
   cat:id=>{catSel=id;render()},
   padd:id=>{const o=ordenDe(mesaSel);if(!o)return;const ex=o.items.find(i=>i.p===id&&i.st==='nuevo'&&!i.nota);if(ex)ex.cant++;else o.items.push({id:uid(),p:id,cant:1,nota:'',st:'nuevo'});if(o.estado==='cuenta')o.estado='abierta';save();render();toast(prod(id).nombre+' agregado')},
@@ -742,8 +758,9 @@ const ACT={
   reset:()=>{const t=$('[data-a=reset]');if(t.dataset.c){S=seed();save();me=null;render();toast('Demo restablecida')}else{t.dataset.c=1;t.textContent='Tocá de nuevo para confirmar'}}
 };
 const FORM={
+  zona:(d,f)=>{const n=String(d.get('nombre')).trim();if(!n)return;if(f.dataset.id){const z=SL().zonas.find(x=>x.id===f.dataset.id);if(z)z.nombre=n}else{const z={id:'z'+uid(),nombre:n};SL().zonas.push(z);zonaSel=z.id}save();$('#modal').hidden=true;render()},
   abrir:(d,f)=>{const o={id:uid(),mesa:f.dataset.id,personas:Math.max(1,+d.get('personas')||1),mozo:d.get('mozo'),abierta:new Date().toISOString(),estado:'abierta',items:[]};SL().ordenes.push(o);mesaSel=o.mesa;save();$('#modal').hidden=true;view='mesa';render();scrollTo(0,0)},
-  mesaedit:(d,f)=>{const m=SL().mesas.find(x=>x.id===f.dataset.id);if(!m)return;m.nombre=String(d.get('nombre')).trim()||m.nombre;m.f=d.get('f');save();close();render()},
+  mesaedit:(d,f)=>{const m=SL().mesas.find(x=>x.id===f.dataset.id);if(!m)return;m.nombre=String(d.get('nombre')).trim()||m.nombre;m.f=d.get('f');m.zona=d.get('zona')||m.zona;save();close();render()},
   inota:(d,f)=>{const o=ordenDe(mesaSel),i=o&&o.items.find(x=>x.id===f.dataset.id);if(!i)return;i.nota=String(d.get('nota')).trim();save();$('#modal').hidden=true;render()},
   mpers:d=>{const o=ordenDe(mesaSel);if(!o)return;o.personas=Math.max(1,+d.get('personas')||1);save();$('#modal').hidden=true;render()},
   cobro:(d,f)=>{const o=ordenDe(mesaSel);if(!o)return;const t=cobroTot(f),ta=+d.get('tarjeta')||0,qr=+d.get('qr')||0,efIn=+d.get('efectivo')||0;
