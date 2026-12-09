@@ -120,6 +120,8 @@ main{padding:clamp(20px,3vw,40px);max-width:1240px;width:100%}
 .upl{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);cursor:pointer;font-weight:600;font-size:14px}
 .sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}.sw.on{box-shadow:0 0 0 2px var(--ink)}
 .prow{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.prow:last-child{border-bottom:0}.prow .pf{flex:1;min-width:0;display:grid;gap:8px}.prow .pl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tkqr img{display:block;margin:6px auto 2px;width:110px;height:110px}.tkqr canvas{display:none!important}
+.resena{margin-bottom:14px;border:2px solid #f4b400}.resena .btn{display:flex;width:100%;min-height:48px;align-items:center;justify-content:center;text-decoration:none}.stars{display:inline-flex;gap:2px}
 .ptipo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.ptipo button{border:2px solid var(--line);background:var(--pan);color:var(--ink);border-radius:14px;padding:12px 14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;font:inherit;min-height:56px}.ptipo button span{font-size:13px;color:var(--mut)}.ptipo button.on{border-color:var(--red);background:var(--bg)}
 .psteps{display:flex;gap:6px}.pst{flex:1;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mut);text-align:center}.pst i{display:block;height:6px;border-radius:3px;background:var(--line)}.pst.on i{background:var(--red)}.pst.now span{color:var(--ink);font-weight:700}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 12px;margin-top:8px}
@@ -613,7 +615,7 @@ function V_cocina(){
     <div class="row" style="flex-wrap:nowrap"><button class="btn red" style="flex:1" data-a="klisto" data-id="${esc(k.id)}">Listo</button><button class="btn ghost s" data-a="tkcom" data-id="${esc(k.id)}">Imprimir</button></div></div>`}).join('')||'<div class="card"><p class="mut" style="margin:0">No hay comandas pendientes.</p></div>'}</div>
   ${hechos.length?`<h3 style="margin:24px 0 8px">Recién terminadas</h3><div class="card">${hechos.map(k=>`<div class="li"><span>${esc(kLabel(k))} · ${k.items.map(i=>i.cant+'× '+esc(i.nombre)).join(', ')}</span><button class="btn link s" data-a="kundo" data-id="${esc(k.id)}">Deshacer</button></div>`).join('')}</div>`:''}`;
 }
-const EST_DEF={color:'#d9412b',fondo:'claro',fuente:'moderna',logo:'',portada:'',bienvenida:'',alias:'la.esquina.bistro'};
+const EST_DEF={color:'#d9412b',fondo:'claro',fuente:'moderna',logo:'',portada:'',bienvenida:'',alias:'la.esquina.bistro',google:'https://www.google.com/maps/search/La+Esquina+Bistro+Cordoba'};
 const EST=()=>Object.assign({},EST_DEF,SL().estilo||{});
 const COLORES=['#d9412b','#c2185b','#7b3fa0','#1f5fae','#0e7c78','#2e7d32','#b7791f','#5d4037','#1b1714'];
 const FONDOS={claro:['Claro',{bg:'#ffffff',ink:'#1b1714',pan:'#f7f3ef',line:'#ece6e0',mut:'#6e655e'}],crema:['Crema',{bg:'#f6efe3',ink:'#2b2118',pan:'#fffaf2',line:'#e3d6c2',mut:'#7a6a58'}],oscuro:['Oscuro',{bg:'#141211',ink:'#f3efe9',pan:'#201d1b',line:'#34302c',mut:'#a59d95'}]};
@@ -637,6 +639,7 @@ function V_carta(){
    <div><div class="sm" style="font-weight:600;margin-bottom:8px">Color del local</div><div class="row" style="gap:10px">${COLORES.map(c=>`<button class="sw${e.color===c?' on':''}" style="background:${c}" data-a="ecolor" data-id="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="row sm" style="gap:6px">Otro <input type="color" data-ch="ecolor" value="${esc(e.color)}" style="width:44px;height:36px;padding:2px;min-height:0"></label></div></div>
    <div class="fr"><label>Fondo<select data-ch="efondo">${Object.entries(FONDOS).map(([k,[t]])=>`<option value="${k}"${e.fondo===k?' selected':''}>${t}</option>`).join('')}</select></label><label>Letra<select data-ch="efuente">${Object.entries(FUENTES).map(([k,[t]])=>`<option value="${k}"${e.fuente===k?' selected':''}>${t}</option>`).join('')}</select></label></div>
    <label>Alias o CVU para que te paguen por transferencia o Mercado Pago<input data-ch="ealias" value="${esc(e.alias)}" maxlength="40" placeholder="Ej.: mi.local.mp"></label>
+   <label>Link para que te dejen una reseña en Google<input data-ch="egoogle" type="url" value="${esc(e.google||'')}" maxlength="300" placeholder="https://g.page/r/…/review"><span class="sm mut" style="font-weight:400">En tu Perfil de Empresa de Google tocá "Pedir reseñas" y copiá el link. Se lo mostramos al cliente después de pagar y sale en el ticket con un QR.</span></label>
    <label>Mensaje de bienvenida<input data-ch="ebien" value="${esc(e.bienvenida)}" maxlength="120" placeholder="Ej.: ¡Bienvenidos! Hacé tu pedido desde acá."></label>
    <div class="row" style="gap:16px;align-items:center">
     <div class="row" style="gap:10px">${e.logo?`<img src="${e.logo}" alt="" class="clilogo" style="width:48px;height:48px">`:''}<label class="upl">${e.logo?'Cambiar logo':'Subir logo'}<input type="file" accept="image/*" data-ch="elogo"></label>${e.logo?'<button class="btn link s" data-a="equita" data-id="logo">Quitar</button>':''}</div>
@@ -733,6 +736,11 @@ const tkMoney=n=>'$ '+Math.round(n||0).toLocaleString('es-AR');
 const tkFH=d=>new Date(d).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
 const tkR=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
 const tkHead=t=>`<div class="c big">${esc(S.local.nombre)}</div>${S.local.ciudad?`<div class="c">${esc(S.local.ciudad)}</div>`:''}<hr><div class="c big">${t}</div>`;
+const gURL=()=>{const g=EST().google||'';return /^https:\/\/[^\s"'<>]+$/.test(g)?g:''};
+const STARS='<span class="stars" aria-hidden="true">'+'<svg width="22" height="22" viewBox="0 0 24 24"><path fill="#f4b400" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg>'.repeat(5)+'</span>';
+const resenaCard=t=>gURL()?`<div class="card resena"><div class="row" style="justify-content:space-between;gap:10px"><b style="font-size:18px">${t||'¿Cómo te atendimos?'}</b>${STARS}</div><p style="margin:8px 0 12px">Tu reseña en Google ayuda a que más gente conozca ${esc(S.local.nombre)}. Te lleva menos de un minuto.</p><a class="btn red" href="${esc(gURL())}" target="_blank" rel="noopener">Dejar una reseña en Google</a></div>`:'';
+const tkResena=()=>gURL()?`<hr><div class="c">¿Cómo te atendimos?</div><div class="c">Dejanos tu reseña en Google</div><div class="tkqr" data-url="${esc(gURL())}"></div>`:'';
+function drawTkQR(){const els=document.querySelectorAll('#sheet .tkqr[data-url]');if(!els.length)return;loadScript(QR_LIB).then(()=>els.forEach(el=>{if(el.dataset.done)return;el.dataset.done=1;new QRCode(el,{text:el.dataset.url,width:110,height:110,correctLevel:QRCode.CorrectLevel.M})})).catch(()=>{})}
 const tkFoot=`<hr><div class="c">NO VÁLIDO COMO FACTURA</div><div class="c">¡Gracias por su visita!</div>`;
 function tkPrecuenta(o){
   const tot=itemsTot(o);
@@ -743,7 +751,7 @@ function tkPrecuenta(o){
 function tkCobro(c){
   return tkHead('COMPROBANTE DE PAGO')+`<div>Mesa ${esc(c.mesa)} · ${c.personas} pers.</div><div>Atendió: ${esc(c.mozo)}</div><div>${tkFH(c.hora)}</div><hr>`+
    c.items.map(i=>tkR(`${i.c} x ${esc(i.n)}`,tkMoney(i.p*i.c))).join('')+`<hr>${tkR('Subtotal',tkMoney(c.subtotal))}${c.desc?tkR(`Descuento ${c.desc}%`,'- '+tkMoney(c.subtotal-c.total)):''}<div class="big">${tkR('TOTAL',tkMoney(c.total))}</div><hr>`+
-   (c.efectivo?tkR('Efectivo',tkMoney(c.efectivo+(c.vuelto||0))):'')+(c.tarjeta?tkR('Tarjeta',tkMoney(c.tarjeta)):'')+(c.qr?tkR('QR / transferencia',tkMoney(c.qr)):'')+(c.vuelto?tkR('Vuelto',tkMoney(c.vuelto)):'')+tkFoot;
+   (c.efectivo?tkR('Efectivo',tkMoney(c.efectivo+(c.vuelto||0))):'')+(c.tarjeta?tkR('Tarjeta',tkMoney(c.tarjeta)):'')+(c.qr?tkR('QR / transferencia',tkMoney(c.qr)):'')+(c.vuelto?tkR('Vuelto',tkMoney(c.vuelto)):'')+tkResena()+tkFoot;
 }
 function tkComanda(k){
   return `<div class="c big">${k.sector==='barra'?'BARRA':'COCINA'}</div><hr><div class="big">${esc(kLabel(k))}</div><div>${esc(uName(k.mozo))} · ${tkFH(k.hora)}</div><hr>`+
@@ -756,11 +764,11 @@ function openTicket(html,titulo){
    <div class="tk" style="width:${pa===58?219:302}px">${html}</div>
    <div class="row"><button type="button" class="btn red" data-a="tkprint">Imprimir</button><button type="button" class="btn ghost" data-a="close">Listo</button></div>
    <p class="note" style="margin:0">Elegí tu impresora de tickets en la ventana de impresión. Si no se abre, es porque el visor de Claude no permite imprimir: probalo desde brigada-app-nine.vercel.app/demo.html.</p></div>`;
-  $('#modal').hidden=false;
+  $('#modal').hidden=false;drawTkQR();
 }
 {const t=document.createElement('div');t.id='ticket';document.body.appendChild(t);window.addEventListener('afterprint',()=>document.body.classList.remove('ptk'))}
 /* ---------- pedidos por QR desde la mesa ---------- */
-let CLI=null,CART=[],cliCat=null,cliMsg='',cliHome=true;
+let CLI=null,CART=[],cliCat=null,cliMsg='',cliHome=true,cliPago=false;
 const quienH=i=>i.quien?` <span class="sm mut">(${esc(i.quien)})</span>`:'';
 const MET={tarjeta:'tarjeta',efectivo:'efectivo',transferencia:'transferencia o Mercado Pago'};
 const mesaURL=id=>location.href.split('#')[0]+'#mesa-'+id;
@@ -789,6 +797,7 @@ function V_cliente(){
    <div class="clih row" style="gap:14px;flex-wrap:nowrap">${E.logo?`<img class="clilogo" src="${E.logo}" alt="">`:''}<div class="sp"><div class="cliname" style="font-family:var(--cfont)">${esc(S.local.nombre)}</div><div class="mut">Mesa ${esc(m.nombre)}${m.zona?' · '+esc(zonaNom(m.zona)):''}</div></div>${mozoBtn(o)}</div>
    ${E.bienvenida?`<p style="margin:0 0 14px">${esc(E.bienvenida)}</p>`:''}
    ${cliMsg?`<div class="sus" style="background:var(--tealsoft);color:var(--teal);font-weight:600">${esc(cliMsg)}</div>`:''}
+   ${(o&&o.aviso==='pago')||(!o&&cliPago)?resenaCard(!o&&cliPago?'¡Gracias por venir! ¿Cómo te atendimos?':''):''}
    ${o&&o.items.length?`<div class="card" style="margin-bottom:14px"><h3>Tu mesa</h3>${o.items.map(i=>`<div class="li"><span>${i.cant}× ${esc(iN(i))}${quienH(i)}${i.nota?`<br><span class="sm mut">${esc(i.nota)}</span>`:''}</span><span class="sm" style="text-align:right;color:${i.st==='listo'?'var(--teal)':'var(--mut)'}">${stT[i.st]||''}</span></div>`).join('')}
     <div class="li"><b>Total</b><b>${fmt(itemsTot(o))}</b></div>
     <div class="row" style="margin-top:10px"><button class="btn ghost s" data-a="clicuenta">Pedir la cuenta</button><button class="btn red s" data-a="clipagar">Pagar desde acá</button></div><p class="sm mut" style="margin:8px 0 0">Pueden pedir desde varios celulares: todo va a la misma cuenta de la mesa.</p></div>`:''}
@@ -834,7 +843,7 @@ function openMesaQR(mid){
   $('#modal').hidden=false;drawMesaQRs();
 }
 function drawMesaQRs(){loadScript(QR_LIB).then(()=>{document.querySelectorAll('.qrm[data-url]').forEach(el=>{if(el.dataset.done)return;el.dataset.done=1;new QRCode(el,{text:el.dataset.url,width:180,height:180,correctLevel:QRCode.CorrectLevel.M})})}).catch(()=>toast('No se pudo generar el QR. Revisá la conexión.'))}
-function abrirCliente(id){CLI=id;CART=[];cliMsg='';cliHome=true;render();scrollTo(0,0)}
+function abrirCliente(id){CLI=id;CART=[];cliMsg='';cliHome=true;cliPago=false;render();scrollTo(0,0)}
 
 /* ---------- Pedidos online: retiro en el local y delivery ---------- */
 const DLV_DEF={on:true,envio:2500,minimo:8000,zona:'',tRet:20,tEnv:45,wa:'5493510000000',gratis:30000,zonas:[{n:'Hasta 2 km',p:1500},{n:'De 2 a 4 km',p:2500},{n:'De 4 a 6 km',p:3500}],horario:['11:30-15:30 y 19:30-00:30','','11:30-15:30 y 19:30-00:30','11:30-15:30 y 19:30-00:30','11:30-15:30 y 19:30-00:30','11:30-15:30 y 19:30-01:30','11:30-15:30 y 19:30-01:30']};
@@ -862,6 +871,7 @@ function V_pedir(){
       `<div class="psteps">${st.map((s,k)=>`<div class="pst${k<=ix?' on':''}${k===ix?' now':''}"><i></i><span>${s[1]}</span></div>`).join('')}</div>
       <p style="margin:0">${ix<=0?'El local está revisando tu pedido.':p.estado==='cocina'?`Lo están preparando. Tiempo estimado: ${p.tipo==='envio'?D.tEnv:D.tRet} min.`:p.estado==='listo'&&p.tipo==='retiro'?'<b>¡Ya podés pasar a buscarlo!</b>':p.estado==='listo'?'Está listo y sale en un momento.':p.estado==='encamino'?'<b>¡Va en camino!</b>':'¡Gracias por tu compra!'}</p>`}
      </div>
+     ${p.estado==='entregado'?'<div style="margin-top:14px">'+resenaCard('¿Qué tal estuvo todo?')+'</div>':''}
      <div class="card" style="margin-top:14px">${p.items.map(i=>`<div class="li"><span>${i.cant}× ${esc(iN(i))}${i.nota?`<br><span class="sm mut">${esc(i.nota)}</span>`:''}</span><span>${fmt(ip(i)*i.cant)}</span></div>`).join('')}
       ${p.tipo==='envio'?`<div class="li"><span>Envío</span><span>${p.envio?fmt(p.envio):'Gratis'}</span></div>`:''}<div class="li" style="font-size:20px"><b>Total</b><b>${fmt(pedTot(p))}</b></div>
       <p class="sm mut" style="margin:8px 0 0">${PAGO_T[p.pago]}${p.pago==='efectivo'&&p.pagaCon?` · pagás con ${fmt(p.pagaCon)}`:''}${p.tipo==='envio'?` · ${esc(p.dir)}`:''}</p></div>
@@ -914,7 +924,7 @@ function pedCobrar(p){
 function tkPedido(p){
   return tkHead((p.tipo==='envio'?'DELIVERY':'PARA RETIRAR')+' #'+p.num)+`<div>${esc(p.nombre)} · ${esc(p.tel)}</div>${p.tipo==='envio'?`<div class="big">${esc(p.dir)}</div>${p.ref?`<div>${esc(p.ref)}</div>`:''}`:''}<div>${tkFH(p.creado)}</div><hr>`+
    p.items.map(i=>tkR(`${i.cant} x ${esc(iN(i))}`,tkMoney(ip(i)*i.cant))+(i.nota?`<div>  &gt; ${esc(i.nota)}</div>`:'')).join('')+(p.tipo==='envio'?tkR('Envío',p.envio?tkMoney(p.envio):'Gratis'):'')+`<hr><div class="big">${tkR('TOTAL',tkMoney(pedTot(p)))}</div>`+
-   tkR('Pago',PAGO_T[p.pago])+(p.pago==='efectivo'&&p.pagaCon?tkR('Paga con',tkMoney(p.pagaCon))+tkR('Vuelto',tkMoney(Math.max(0,p.pagaCon-pedTot(p)))):'')+tkFoot;
+   tkR('Pago',PAGO_T[p.pago])+(p.pago==='efectivo'&&p.pagaCon?tkR('Paga con',tkMoney(p.pagaCon))+tkR('Vuelto',tkMoney(Math.max(0,p.pagaCon-pedTot(p)))):'')+tkResena()+tkFoot;
 }
 function V_pedidos(){
   const D=DLV(),ps=PEDS(),hoy=ps.filter(p=>p.creado.slice(0,10)===HOY||!['entregado','cancelado'].includes(p.estado));
@@ -1077,7 +1087,7 @@ const ACT={
   clipagar:()=>openPagar(),
   clipagar2:id=>openPagar(id),
   clicopy:()=>{try{navigator.clipboard.writeText(EST().alias);toast('Alias copiado')}catch(e){toast(EST().alias)}},
-  clipago:id=>{const o=ordenDe(CLI);if(!o)return;o.aviso='pago';o.estado='cuenta';o.pago={metodo:id,monto:itemsTot(o)};save();$('#modal').hidden=true;cliMsg=id==='transferencia'?'¡Gracias! El mozo confirma tu transferencia en un momento.':id==='tarjeta'?'Listo, el mozo te lleva el posnet.':'Listo, el mozo pasa a cobrarte.';render();scrollTo(0,0)},
+  clipago:id=>{const o=ordenDe(CLI);if(!o)return;cliPago=true;o.aviso='pago';o.estado='cuenta';o.pago={metodo:id,monto:itemsTot(o)};save();$('#modal').hidden=true;cliMsg=id==='transferencia'?'¡Gracias! El mozo confirma tu transferencia en un momento.':id==='tarjeta'?'Listo, el mozo te lleva el posnet.':'Listo, el mozo pasa a cobrarte.';render();scrollTo(0,0)},
   cobpago:()=>{const o=ordenDe(mesaSel);if(!o||!o.pago)return;const met=o.pago.metodo;openCobro();cobFill(met==='transferencia'?'qr':met)},
   ecolor:id=>{SL().estilo=Object.assign(EST(),{color:id});save();render();toast('Color guardado')},
   equita:id=>{const e=EST();e[id]='';SL().estilo=e;save();render()},
@@ -1114,7 +1124,7 @@ const ACT={
   tkcob:id=>{const c=SL().cobros.find(x=>x.id===id);if(c)openTicket(tkCobro(c),'Comprobante · Mesa '+c.mesa)},
   tkcom:id=>{const k=SL().comandas.find(x=>x.id===id);if(k)openTicket(tkComanda(k),'Comanda · '+kLabel(k))},
   tkpapel:id=>{SL().papel=+id;save();openTicket(TK.html,TK.titulo)},
-  tkprint:()=>{const t=$('#ticket');t.innerHTML=TK.html;t.style.setProperty('--tw',(SL().papel||80)+'mm');t.style.setProperty('--tf',(SL().papel===58?'9pt':'11pt'));document.body.classList.add('ptk');try{window.print()}catch(e){toast('Este visor no permite imprimir')}setTimeout(()=>document.body.classList.remove('ptk'),1500)},
+  tkprint:()=>{const t=$('#ticket'),sh=$('#sheet .tk');t.innerHTML=sh?sh.innerHTML:TK.html;t.style.setProperty('--tw',(SL().papel||80)+'mm');t.style.setProperty('--tf',(SL().papel===58?'9pt':'11pt'));document.body.classList.add('ptk');try{window.print()}catch(e){toast('Este visor no permite imprimir')}setTimeout(()=>document.body.classList.remove('ptk'),1500)},
   cfill:id=>cobFill(id),
   csec:id=>{cocSector=id;render()},
   klisto:id=>{const k=SL().comandas.find(x=>x.id===id);if(!k)return;k.listo=true;if(k.pedId){const p=PEDS().find(x=>x.id===k.pedId);if(p&&p.estado==='cocina'&&SL().comandas.filter(c=>c.pedId===p.id).every(c=>c.listo))p.estado='listo';save();render();return toast(k.ped+': listo')}SL().ordenes.forEach(o=>o.items.forEach(i=>{if(i.com===id&&i.st==='cocina')i.st='listo'}));save();render();toast('Mesa '+mesaNom(k.mesa)+': listo, se le avisa al mozo')},
@@ -1191,6 +1201,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.ch==='pdesc'){const p=SL().prods.find(x=>x.id===t.dataset.id);if(p){p.desc=t.value.trim();save();toast('Guardado')}return}
   if(t.dataset.ch==='pfoto'){const p=SL().prods.find(x=>x.id===t.dataset.id);if(p)achicar(t.files[0],640,u=>{p.foto=u;save();render();toast('Foto guardada')});return}
   if(t.dataset.ch==='elogo'||t.dataset.ch==='eportada'){const k=t.dataset.ch.slice(1);achicar(t.files[0],k==='logo'?300:1200,u=>{const e=EST();e[k]=u;SL().estilo=e;save();render();toast('Imagen guardada')});return}
+  if(t.dataset.ch==='egoogle'){const v=t.value.trim();if(v&&!/^https:\/\/[^\s"'<>]+$/.test(v))return toast('El link tiene que empezar con https://');const e=EST();e.google=v;SL().estilo=e;save();toast(v?'Link de reseñas guardado':'Sin link de reseñas');return}
   if(['ecolor','efondo','efuente','ebien','ealias'].includes(t.dataset.ch)){const e=EST(),k={ecolor:'color',efondo:'fondo',efuente:'fuente',ebien:'bienvenida',ealias:'alias'}[t.dataset.ch];e[k]=['bienvenida','alias'].includes(k)?t.value.trim():t.value;SL().estilo=e;save();if(!['bienvenida','alias'].includes(k))render();toast('Guardado');return}
   if(t.dataset.ch==='csec'){const c=SL().cats.find(x=>x.id===t.dataset.id);if(c){c.sector=t.value;save();toast('Guardado')}return}
   if(t.dataset.ch==='mes'){mes=t.value;render()}
