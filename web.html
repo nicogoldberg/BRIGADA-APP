@@ -108,14 +108,17 @@ h2{font-weight:900;font-stretch:90%;font-size:clamp(34px,4vw,54px);line-height:1
 .paso h3{font-size:23px;margin:10px 0 8px;font-weight:800}.paso p{margin:0;color:var(--gris)}
 /* precio */
 .precio{background:var(--comanda);border-block:1px solid var(--acero)}
-.precio .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.planes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;max-width:960px}
+.plan.dest{border-color:var(--rojo);box-shadow:0 0 0 4px rgba(217,65,43,.12)}
+.pnom{font:900 34px/1 Archivo,sans-serif;font-stretch:90%}.pdesc{margin:8px 0 18px;color:var(--gris)}
+.precio .letra{margin:18px 0 0;color:var(--gris);font-size:15px}
 .plan{background:#fff;border:2px solid var(--tinta);border-radius:24px;padding:36px}
 .plan .monto{font:900 clamp(52px,6vw,72px)/1 Archivo,sans-serif;font-stretch:85%;letter-spacing:-.02em}
 .plan .monto small{font-size:20px;font-weight:600;color:var(--gris);font-stretch:100%;letter-spacing:0}
 .plan ul{list-style:none;padding:0;margin:24px 0 28px;display:grid;gap:10px}
 .plan li{display:flex;gap:10px;align-items:flex-start}.plan li svg{flex:none;margin-top:4px;color:var(--verde)}
 .plan .btn{width:100%}
-.plan .letra{font-size:14px;color:var(--gris);margin:14px 0 0;text-align:center}
+
 /* faq */
 .faq{max-width:820px}
 details{border-bottom:1px solid var(--acero)}
@@ -136,7 +139,7 @@ footer .logo{font-size:20px}
 footer a{text-decoration:none}footer a:hover{color:var(--tinta)}
 /* responsive */
 @media (max-width:980px){
- .hero .wrap,.precio .wrap,.resumen{grid-template-columns:minmax(0,1fr)}
+ .hero .wrap,.planes,.resumen{grid-template-columns:minmax(0,1fr)}
  .formas{grid-template-columns:1fr;gap:48px}
  .mods{grid-template-columns:1fr}
  .rail{min-height:0;margin-top:8px}
@@ -238,26 +241,25 @@ footer a{text-decoration:none}footer a:hover{color:var(--tinta)}
 </div></section>
 
 <section class="s precio" id="precio"><div class="wrap">
- <div>
-  <h2>Un solo plan, con todo adentro.</h2>
-  <p class="intro" style="margin-bottom:0">Sin comisiones por venta y sin cobrar extra por cada empleado. Si no te sirve, cancelás cuando quieras.</p>
- </div>
- <div class="plan">
+ <h2>Dos planes. El primer mes, gratis.</h2>
+ <p class="intro">Sin comisiones por venta y sin cobrar extra por cada empleado. Empezás con el plan que quieras y lo cambiás cuando quieras.</p>
+ <div class="planes">
+  <div class="plan"><div class="pnom">Base</div><p class="pdesc">Para ordenar el local por dentro.</p>
   <div class="monto"><span data-precio>$ 25.000</span> <small>por mes</small></div>
-  <ul>
-   <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Salón, cocina y barra, caja y tickets</li>
-   <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Pedidos por QR desde la mesa y online</li>
-   <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ventas, gastos, sueldos, horarios y socios</li>
-   <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Todo el equipo que necesites</li>
-  </ul>
-  <a class="btn rojo" href="/?alta=1">Comenzá gratis tu primer mes</a>
-  <p class="letra">El primer mes no pagás nada y no te pedimos tarjeta.</p>
+  <ul><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ventas, gastos y resultado del mes</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Sueldos, horarios y fichaje con QR</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Salón: mesas, comandas a cocina y barra</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Caja, arqueo y tickets</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Socios, mensajes e historial de cambios</li></ul>
+  <a class="btn borde" href="/?alta=1&amp;plan=base">Comenzá gratis con la Base</a></div>
+  <div class="plan dest"><div class="pnom">Completa</div><p class="pdesc">Para que además tus clientes pidan solos.</p>
+  <div class="monto"><span data-precio-completa>$ 35.000</span> <small>por mes</small></div>
+  <ul><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Todo lo de la Base</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Carta digital con fotos y tus colores</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Pedidos desde la mesa con QR</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Pedidos online para retirar o con envío</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Pago desde el celular y reseñas en Google</li></ul>
+  <a class="btn rojo" href="/?alta=1&amp;plan=completa">Comenzá gratis con la Completa</a></div>
  </div>
+ <p class="letra">El primer mes no pagás nada y no te pedimos tarjeta.</p>
 </div></section>
 
 <section class="s" id="preguntas"><div class="wrap faq">
  <h2>Preguntas frecuentes</h2>
  <details><summary>¿Tengo que instalar algo?</summary><p>No. Brigada funciona desde el navegador del celular, la tablet o la compu. Si querés, la agregás a la pantalla de inicio del celular y se usa como una app.</p></details>
+ <details><summary>¿Qué diferencia hay entre la Base y la Completa?</summary><p>La Base tiene toda la administración y el salón atendido por tus mozos. La Completa suma la carta digital para que tus clientes pidan solos: desde la mesa con el QR, o por internet para retirar o con envío.</p></details>
  <details><summary>¿Qué pasa cuando termina el mes gratis?</summary><p>Te avisamos antes. Si te sirve, pagás la suscripción mensual por Mercado Pago. Si no, no pagás nada y listo.</p></details>
  <details><summary>¿Mis clientes tienen que bajar una app para pedir?</summary><p>No. Escanean el QR de la mesa o entran al link de tu local, y piden desde el navegador. No se registran.</p></details>
  <details><summary>¿Sirve si mi local no tiene mesas?</summary><p>Sí. Podés usar solo los pedidos online para retirar o con envío, y toda la parte de administración: caja, ventas, gastos, sueldos y horarios.</p></details>
@@ -283,9 +285,10 @@ footer a{text-decoration:none}footer a:hover{color:var(--tinta)}
 <script>
 /* Precio y WhatsApp salen de la configuración del Panel Brigada */
 (async()=>{try{
-  const r=await fetch('https://czfgsgcoeilxabpkqetz.supabase.co/rest/v1/brigada_config?select=precio,whatsapp&id=eq.1',{headers:{apikey:'sb_publishable_X5U5EhMlTKmgzGgEHkd1qg_xLPe6aez'}});
+  const r=await fetch('https://czfgsgcoeilxabpkqetz.supabase.co/rest/v1/brigada_config?select=precio,precio_completa,whatsapp&id=eq.1',{headers:{apikey:'sb_publishable_X5U5EhMlTKmgzGgEHkd1qg_xLPe6aez'}});
   const c=(await r.json())[0]||{};
   if(c.precio)document.querySelectorAll('[data-precio]').forEach(e=>e.textContent=String(c.precio).trim());
+  if(c.precio_completa)document.querySelectorAll('[data-precio-completa]').forEach(e=>e.textContent=String(c.precio_completa).trim());
   const wa=String(c.whatsapp||'').replace(/\D/g,'');
   if(wa)document.querySelectorAll('[data-wa]').forEach(a=>{a.href='https://wa.me/'+wa+'?text='+encodeURIComponent('Hola, quiero saber más sobre Brigada');a.hidden=false});
 }catch(e){}})();

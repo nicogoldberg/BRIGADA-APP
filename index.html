@@ -144,6 +144,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .qrsheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
 .qrcard{border:1px dashed #999;border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;color:#000;text-align:center}.qrcard span{font-family:Archivo,Inter,sans-serif;font-weight:800;font-size:22px}.qrcard small{font-size:12px}
 .qrm img,.qrm canvas{display:block;margin:0 auto;max-width:100%}
+.planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:8px}.plancard{border:2px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px;cursor:pointer;background:var(--bg)}.plancard.on{border-color:var(--red)}.plancard input{position:absolute;opacity:0;pointer-events:none}.plancard:focus-within{outline:3px solid var(--red);outline-offset:2px}
 .upd{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));z-index:11;display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);width:max-content;max-width:calc(100% - 24px)}.upd .btn{background:var(--red);color:#fff}
 .tgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .thead{position:sticky;top:0;background:var(--pan);padding-bottom:6px;z-index:1}.thead span{text-align:center;font-size:13px;color:var(--mut);font-weight:600}.thead span.hoy{color:var(--redink)}
@@ -165,7 +166,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script>
 {
-const APP_VERSION='2026-12-08-2';
+const APP_VERSION='2026-12-09-1';
 const SB_URL='https://czfgsgcoeilxabpkqetz.supabase.co';
 const SB_KEY='sb_publishable_X5U5EhMlTKmgzGgEHkd1qg_xLPe6aez';
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
@@ -187,7 +188,7 @@ const ini=n=>String(n||'?').split(' ').filter(Boolean).map(w=>w[0]).slice(0,2).j
 const tot=v=>(+v.efectivo||0)+(+v.tarjeta||0)+(+v.qr||0);
 const APP_URL=location.origin+location.pathname;
 
-let CFGB={precio:'',link_pago:'',whatsapp:'',dias_prueba:30,dias_gracia:7},SUPER=false,ADM=[],admBack='onb';
+let CFGB={precio:'',link_pago:'',precio_completa:'',link_pago_completa:'',whatsapp:'',dias_prueba:30,dias_gracia:7},SUPER=false,ADM=[],admBack='onb';
 let session=null,mems=[],me=null,L=null,screen='loading',view='',mes=CUR,cajaTab='ventas',authMode='login',authMsg='';
 let S={cfg:{...CFG0},users:[],ventas:[],gastos:[],pagos:{},retiros:[],msgs:[]};
 const isG=()=>!!me&&(me.rol==='socio'||me.rol==='admin'),isS=()=>!!me&&me.rol==='socio';
@@ -213,7 +214,7 @@ async function afterLogin(){
   screen='loading';render();
   try{await sb.rpc('vincular_miembro')}catch(e){}
   try{const r=await sb.rpc('es_superadmin');SUPER=!!r.data}catch(e){SUPER=false}
-  const{data,error}=await sb.from('miembros').select('*, locales(id,nombre,ciudad,cfg,qr_token,lat,lng,radio,prueba_hasta,pagado_hasta,estilo,qr_auto)').eq('user_id',session.user.id).eq('activo',true);
+  const{data,error}=await sb.from('miembros').select('*, locales(id,nombre,ciudad,cfg,qr_token,lat,lng,radio,prueba_hasta,pagado_hasta,estilo,qr_auto,plan)').eq('user_id',session.user.id).eq('activo',true);
   if(error)toast(traducir(error.message));
   mems=(data||[]).filter(m=>m.locales);
   if(!mems.length){screen='onb';render();return}
@@ -307,9 +308,17 @@ function estadoSus(l){
   const v=[p,pg].filter(Boolean).sort().pop(),atras=dDiff(HOY,v);
   return{e:atras<=gr?'gracia':'vencido',hasta:v,dias:gr-atras,pago:!!pg};
 }
-const precioTxt=()=>CFGB.precio?`${esc(CFGB.precio)} por mes`:'la cuota mensual';
+const PLANES={base:{n:'Base',d:'Administración y salón',f:['Ventas, gastos y resultado del mes','Sueldos, horarios y fichaje con QR','Salón: mesas, comandas, caja y tickets','Socios, mensajes e historial']},
+  completa:{n:'Completa',d:'Todo lo de la Base + tus clientes piden solos',f:['Todo lo de la Base','Carta digital con fotos y tus colores','Pedidos desde la mesa con QR','Pago desde el celular y llamar al mozo']}};
+const planDe=l=>(l&&l.plan)==='base'?'base':'completa';
+const esComp=()=>planDe(L)==='completa';
+const precioPlan=pl=>pl==='base'?CFGB.precio:(CFGB.precio_completa||CFGB.precio);
+const linkPlan=pl=>pl==='base'?CFGB.link_pago:(CFGB.link_pago_completa||CFGB.link_pago);
+const precioTxt=()=>{const pr=precioPlan(planDe(L));return pr?`${esc(pr)} por mes (plan ${PLANES[planDe(L)].n})`:'la cuota mensual'};
+function planCards(sel,name){return `<div class="planes">${['base','completa'].map(k=>{const P=PLANES[k],pr=precioPlan(k);return `<label class="plancard${sel===k?' on':''}"><input type="radio" name="${name}" value="${k}"${sel===k?' checked':''}><span class="row" style="justify-content:space-between"><b style="font-size:20px">${P.n}</b>${pr?`<b>${esc(pr)}<span class="sm mut" style="font-weight:400"> /mes</span></b>`:''}</span><span class="sm mut">${P.d}</span>${P.f.map(x=>`<span class="sm">✓ ${x}</span>`).join('')}</label>`}).join('')}</div>`}
+function upsellCard(){return isS()?`<div class="card grid" style="border:2px solid var(--red)"><h3>Que tus clientes pidan solos</h3><p style="margin:0">Con el plan <b>Completa</b> tenés la carta digital con fotos y tus colores, y los clientes piden desde el QR de la mesa, llaman al mozo y pagan desde el celular.${precioPlan('completa')?' Cuesta '+esc(precioPlan('completa'))+' por mes.':''}</p><div><button class="btn red" data-a="plan" data-id="completa">Pasarme a la Completa</button></div></div>`:''}
 function payButtons(){
-  const lp=safeUrl(CFGB.link_pago),wa=waURL('Hola, quiero activar la suscripción de Brigada para '+(L?L.nombre:'mi local')+'.');
+  const lp=safeUrl(linkPlan(planDe(L))),wa=waURL('Hola, quiero activar la suscripción de Brigada para '+(L?L.nombre:'mi local')+'.');
   return `${lp?`<a class="btn red s" href="${esc(lp)}" target="_blank" rel="noopener">Pagar suscripción</a>`:''}${wa?`<a class="btn ghost s" href="${esc(wa)}" target="_blank" rel="noopener">${lp?'Avisar que pagué':'Escribinos por WhatsApp'}</a>`:''}`;
 }
 function susBanner(){
@@ -329,7 +338,7 @@ function V_lock(){
 }
 function infoCard(){
   const wa=waURL('Hola, quiero saber más sobre Brigada para mi local.');
-  const f=['Ventas, gastos y resultado del mes','Sueldos por mes, hora o día, mensual o quincenal','Horarios y fichaje con QR','Salón: mesas, comandas a cocina y barra, cobro y caja','Mensajes al equipo','Cada persona ve solo lo suyo'];
+  const f=['Ventas, gastos y resultado del mes','Sueldos por mes, hora o día, mensual o quincenal','Horarios y fichaje con QR','Salón: mesas, comandas a cocina y barra, cobro y caja','Con el plan Completa: carta digital y pedidos por QR','Cada persona ve solo lo suyo'];
   return `<div class="card grid auth"><h2>Primer mes gratis</h2><p style="margin:0">Probala en tu local sin pagar nada${CFGB.precio?`. Después, ${esc(CFGB.precio)} por mes`:''}. No hace falta tarjeta para empezar: tocá <b>Crear cuenta</b> y registrá tu local.</p>
    <div>${f.map(x=>`<div class="li" style="justify-content:flex-start;gap:10px"><span style="color:var(--teal);font-weight:700">✓</span><span>${x}</span></div>`).join('')}</div>
    <p class="sm mut" style="margin:0">Tus datos, seguros: cada local está separado, cada persona ve solo lo suyo y descargás todo en Excel cuando quieras.</p>
@@ -349,15 +358,17 @@ function V_admin(){
    <div class="card kpi"><span class="mut sm">En prueba</span><b>${cnt('prueba')}</b></div>
    <div class="card kpi"><span class="mut sm">Pagando</span><b>${pag}</b></div>
    <div class="card kpi"><span class="mut sm">Vencidos o pausados</span><b>${cnt('gracia')+cnt('vencido')}</b></div>
-   <div class="card kpi"><span class="mut sm">Ingreso mensual</span><b>${pnum(CFGB.precio)?fmt(pag*pnum(CFGB.precio)):'—'}</b></div>
+   <div class="card kpi"><span class="mut sm">Ingreso mensual</span><b>${(()=>{const t=sum(rows.filter(r=>r.st.e==='activo').map(r=>pnum(precioPlan(planDe(r)))));return t?fmt(t):'—'})()}</b></div>
   </div>
-  <div class="card"><div class="scroll"><table class="stack"><thead><tr><th style="min-width:170px">Local</th><th>Dueño</th><th class="n">Equipo</th><th>Última venta</th><th>Estado</th><th></th></tr></thead><tbody>
-  ${rows.map(l=>{const wa=l.duenio_tel?'https://wa.me/'+String(l.duenio_tel).replace(/\D/g,''):'';return `<tr><td><b>${esc(l.nombre)}</b><br><span class="sm mut">${esc(l.ciudad||'')} · desde ${esc(fLabel(String(l.creado_en).slice(0,10)))}</span></td><td>${esc(l.duenio||'—')}<br><span class="sm mut">${esc(l.duenio_email||'')}${l.duenio_tel?' · '+esc(l.duenio_tel):''}</span></td><td class="n">${l.empleados}</td><td>${l.ultima_venta?esc(fLabel(l.ultima_venta)):'<span class="mut">Sin cargas</span>'}</td><td>${badge(l.st)}</td><td class="n"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn s" data-a="apago" data-id="${esc(l.id)}">Pagó 1 mes</button><button class="btn ghost s" data-a="afechas" data-id="${esc(l.id)}">Fechas</button></div></td></tr>`}).join('')||'<tr><td colspan="6" class="mut">Todavía no hay locales registrados.</td></tr>'}
+  <div class="card"><div class="scroll"><table class="stack"><thead><tr><th style="min-width:170px">Local</th><th>Dueño</th><th class="n">Equipo</th><th>Última venta</th><th>Plan</th><th>Estado</th><th></th></tr></thead><tbody>
+  ${rows.map(l=>{const wa=l.duenio_tel?'https://wa.me/'+String(l.duenio_tel).replace(/\D/g,''):'';return `<tr><td><b>${esc(l.nombre)}</b><br><span class="sm mut">${esc(l.ciudad||'')} · desde ${esc(fLabel(String(l.creado_en).slice(0,10)))}</span></td><td>${esc(l.duenio||'—')}<br><span class="sm mut">${esc(l.duenio_email||'')}${l.duenio_tel?' · '+esc(l.duenio_tel):''}</span></td><td class="n">${l.empleados}</td><td>${l.ultima_venta?esc(fLabel(l.ultima_venta)):'<span class="mut">Sin cargas</span>'}</td><td><select data-ch="aplan" data-id="${esc(l.id)}" aria-label="Plan de ${esc(l.nombre)}" style="width:auto;min-height:36px">${['base','completa'].map(k=>`<option value="${k}"${planDe(l)===k?' selected':''}>${PLANES[k].n}</option>`).join('')}</select></td><td>${badge(l.st)}</td><td class="n"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn s" data-a="apago" data-id="${esc(l.id)}">Pagó 1 mes</button><button class="btn ghost s" data-a="afechas" data-id="${esc(l.id)}">Fechas</button></div></td></tr>`}).join('')||'<tr><td colspan="6" class="mut">Todavía no hay locales registrados.</td></tr>'}
   </tbody></table></div>
   <p class="note">"Pagó 1 mes" suma un mes desde el último vencimiento, o desde que termina la prueba si todavía está en prueba. Con "Fechas" corregís a mano.</p></div>
   <form class="card grid" data-f="bcfg" style="margin-top:16px;max-width:760px"><h3>Configuración del servicio</h3>
-   <div class="fr"><label>Precio por mes (como se muestra)<input name="precio" value="${esc(CFGB.precio||'')}" placeholder="$ 30.000"></label><label>WhatsApp de Brigada (con código de país)<input name="whatsapp" value="${esc(CFGB.whatsapp||'')}" placeholder="5493511234567" inputmode="tel"></label></div>
-   <label>Link de pago de Mercado Pago (suscripción)<input name="link_pago" value="${esc(CFGB.link_pago||'')}" placeholder="https://www.mercadopago.com.ar/subscriptions/checkout?..."></label>
+   <div class="fr"><label>Precio plan Base (como se muestra)<input name="precio" value="${esc(CFGB.precio||'')}" placeholder="$ 25.000"></label><label>Precio plan Completa<input name="precio_completa" value="${esc(CFGB.precio_completa||'')}" placeholder="$ 35.000"></label></div>
+   <label>Link de pago de Mercado Pago · plan Base<input name="link_pago" value="${esc(CFGB.link_pago||'')}" placeholder="https://www.mercadopago.com.ar/subscriptions/checkout?..."></label>
+   <label>Link de pago de Mercado Pago · plan Completa<input name="link_pago_completa" value="${esc(CFGB.link_pago_completa||'')}" placeholder="https://www.mercadopago.com.ar/subscriptions/checkout?..."></label>
+   <label>WhatsApp de Brigada (con código de país)<input name="whatsapp" value="${esc(CFGB.whatsapp||'')}" placeholder="5493511234567" inputmode="tel"></label>
    <div class="fr"><label>Días de prueba gratis<input type="number" name="dias_prueba" min="0" max="365" value="${+CFGB.dias_prueba||30}"></label><label>Días de gracia antes de pausar<input type="number" name="dias_gracia" min="0" max="60" value="${+CFGB.dias_gracia||7}"></label></div>
    <p class="note" style="margin:0">Los días de prueba valen para los locales que se registren desde ahora.</p>
    <div><button class="btn red">Guardar configuración</button></div></form>`;
@@ -391,6 +402,7 @@ function V_onb(){
    <label>Nombre del local<input name="local" required maxlength="80" placeholder="Ej.: La Esquina Bistró"></label>
    <label>Ciudad<input name="ciudad" maxlength="60" value="Córdoba"></label>
    <label>Tu nombre y apellido<input name="nombre" required maxlength="80"></label>
+   <div><b class="sm">Elegí tu plan</b><span class="sm mut"> · el primer mes es gratis y lo podés cambiar después</span>${planCards((()=>{try{return sessionStorage.getItem('brigada-plan')==='base'?'base':'completa'}catch(e){return 'completa'}})(),'plan')}</div>
    <div><button class="btn red">Crear mi local</button></div></form>
   <div class="card grid auth"><h2>Soy parte de un equipo</h2><p style="margin:0">Pedile al encargado de tu local que te agregue en <b>Equipo</b> con este email:</p><p style="margin:0"><b>${esc(session.user.email)}</b></p><p class="mut" style="margin:0">Cuando te agregue, tocá Reintentar.</p>
    <div class="row"><button class="btn" data-a="retry">Reintentar</button><button class="btn ghost" data-a="logout">Salir</button></div></div>
@@ -530,7 +542,7 @@ function V_ajustes(){
   const c=S.cfg;
   return `<div class="head"><div class="sp"><h1>Ajustes</h1><p class="mut" style="margin:6px 0 0">Datos del local y alícuotas para los cálculos.</p></div></div>
   <div class="grid" style="max-width:760px">
-  ${(()=>{const st=estadoSus(L);return `<div class="card grid"><h3>Tu suscripción</h3><p style="margin:0">${{activo:'<span class="badge ok">Activa</span> Pagada hasta el '+esc(fLabel(st.hasta))+'.',prueba:'<span class="badge neu">Prueba gratis</span> Hasta el '+esc(fLabel(st.hasta))+'.',gracia:'<span class="badge pend">Vencida</span> Desde el '+esc(fLabel(st.hasta))+'.',vencido:'<span class="badge pend">Pausada</span>'}[st.e]} Precio: ${precioTxt()}.</p><div class="row">${payButtons()}</div></div>`})()}
+  ${(()=>{const st=estadoSus(L);return `<div class="card grid"><h3>Tu suscripción</h3><p style="margin:0">${{activo:'<span class="badge ok">Activa</span> Pagada hasta el '+esc(fLabel(st.hasta))+'.',prueba:'<span class="badge neu">Prueba gratis</span> Hasta el '+esc(fLabel(st.hasta))+'.',gracia:'<span class="badge pend">Vencida</span> Desde el '+esc(fLabel(st.hasta))+'.',vencido:'<span class="badge pend">Pausada</span>'}[st.e]} Precio: ${precioTxt()}.</p><div class="row">${payButtons()}</div>${isS()?`<h3 style="margin-top:8px">Tu plan</h3>${planCards(planDe(L),'planaj')}<p class="note" style="margin:0">Podés cambiar de plan cuando quieras. El precio nuevo se aplica desde el próximo pago.</p>`:''}</div>`})()}
   <form class="card grid" data-f="cfg">
    <div class="fr"><label>Nombre del local<input name="nombre" value="${esc(L.nombre)}" required maxlength="80"></label><label>Condición fiscal<select name="regimen"><option value="RI"${c.regimen==='RI'?' selected':''}>Responsable inscripto</option><option value="MONO"${c.regimen==='MONO'?' selected':''}>Monotributo</option></select></label></div>
    <div class="fr"><label>IVA %<input type="number" step="0.1" name="iva" value="${c.iva}"></label><label>Ingresos Brutos %<input type="number" step="0.01" name="iibb" value="${c.iibb}"></label><label>Cuota monotributo (mensual)<input type="number" name="mono" value="${c.mono}"></label></div>
@@ -787,7 +799,7 @@ function V_salon(){
   if(!SAL.zonas.length)return `<div class="head"><div class="sp"><h1>Salón</h1></div></div>${isG()?`<div class="card grid" style="max-width:640px"><h3>Armá tu salón</h3><p style="margin:0">Te creamos un salón con 8 mesas y una carta con categorías básicas. Después movés las mesas a su lugar, agregás zonas (vereda, terraza) y cargás tus productos y precios.</p><div><button class="btn red" data-a="sinit">Armar mi salón</button></div></div>`:'<div class="card"><p style="margin:0">El encargado todavía no armó el salón.</p></div>'}`;
   const os=SAL.ordenes,pers=sum(os.map(o=>o.personas)),listos=os.filter(o=>o.items.some(i=>i.st==='listo')).length,nec=os.filter(o=>o.aviso||pendQR(o).length).length;
   return `<div class="head"><div class="sp"><h1>Salón</h1><p class="mut" style="margin:6px 0 0">${os.length} ${os.length===1?'mesa ocupada':'mesas ocupadas'} · ${pers} personas · ${fmt(sum(os.map(itemsTot)))} abierto${listos?` · <b style="color:var(--teal)">${listos} con pedidos listos</b>`:''}${nec?` · <b style="color:#6d4bd8">${nec} ${nec===1?'mesa te necesita':'mesas te necesitan'}</b>`:''}</p></div>${isG()?`<button class="btn ${salonEdit?'red':'ghost'}" data-a="sedit">${salonEdit?'Terminar de editar':'Editar plano'}</button>`:''}</div>
-  ${salonEdit?`<div class="sus"><span class="sp">Arrastrá las mesas para acomodarlas. Tocá una para cambiarle el nombre, la forma o la zona, o para borrarla.</span><button class="btn s" data-a="smadd" data-id="c">+ Mesa cuadrada</button><button class="btn s" data-a="smadd" data-id="r">+ Mesa redonda</button><button class="btn ghost s" data-a="qrall">QR de las mesas</button></div>`:''}
+  ${salonEdit?`<div class="sus"><span class="sp">Arrastrá las mesas para acomodarlas. Tocá una para cambiarle el nombre, la forma o la zona, o para borrarla.</span><button class="btn s" data-a="smadd" data-id="c">+ Mesa cuadrada</button><button class="btn s" data-a="smadd" data-id="r">+ Mesa redonda</button>${esComp()?'<button class="btn ghost s" data-a="qrall">QR de las mesas</button>':''}</div>`:''}
   <div class="tabs" style="flex-wrap:wrap">${SAL.zonas.map(z=>{const ms=SAL.mesas.filter(m=>m.zona===z.id),oc=ms.filter(m=>ordenDe(m.id)).length,ls=ms.some(m=>{const o=ordenDe(m.id);return o&&o.items.some(i=>i.st==='listo')});return `<button class="${z.id===zonaSel?'on':''}" data-a="zona" data-id="${esc(z.id)}">${esc(z.nombre)} · ${oc}/${ms.length}${ls?' <span style="color:var(--teal)">●</span>':''}</button>`}).join('')}${salonEdit?'<button data-a="zadd">+ Zona</button>':''}</div>
   ${salonEdit?`<div class="row" style="margin-bottom:12px"><button class="btn ghost s" data-a="zren">Renombrar "${esc(zonaNom(zonaSel))}"</button>${SAL.zonas.length>1?`<button class="btn link s" data-a="zdel">Borrar zona</button>`:''}</div>`:''}
   <div class="plano${salonEdit?' edit':''}" id="plano">${SAL.mesas.filter(m=>m.zona===zonaSel).map(mesaBtn).join('')||'<p class="mut" style="padding:20px">Esta zona no tiene mesas.'+(isG()?' Tocá Editar plano y agregá algunas.':'')+'</p>'}</div>
@@ -812,7 +824,7 @@ function V_mesa(){
     <div class="grid" style="gap:8px;margin-top:6px">
      ${nuevos.length?`<button class="btn red" data-a="enviar">Enviar a cocina y barra (${sum(nuevos.map(i=>i.cant))})</button>`:''}
      ${o.items.some(i=>i.st==='listo')?`<button class="btn" style="background:var(--teal);color:#fff" data-a="entregar">Ya lo serví</button>`:''}
-     <div class="row">${o.estado!=='cuenta'&&tot?`<button class="btn ghost s" data-a="pcuenta">Pidió la cuenta</button>`:''}<button class="btn ghost s" data-a="mpers">Cambiar personas</button><button class="btn ghost s" data-a="mqr">QR de la mesa</button>${tot?`<button class="btn ghost s" data-a="tkpre">Imprimir precuenta</button>`:''}${tot?(puedeCob()&&!pendQR(o).length?`<button class="btn s" data-a="cobrar">Cobrar</button>`:''):(o.items.length?'':`<button class="btn link s" data-a="mcerrar">Liberar mesa</button>`)}</div>
+     <div class="row">${o.estado!=='cuenta'&&tot?`<button class="btn ghost s" data-a="pcuenta">Pidió la cuenta</button>`:''}<button class="btn ghost s" data-a="mpers">Cambiar personas</button>${esComp()?'<button class="btn ghost s" data-a="mqr">QR de la mesa</button>':''}${tot?`<button class="btn ghost s" data-a="tkpre">Imprimir precuenta</button>`:''}${tot?(puedeCob()&&!pendQR(o).length?`<button class="btn s" data-a="cobrar">Cobrar</button>`:''):(o.items.length?'':`<button class="btn link s" data-a="mcerrar">Liberar mesa</button>`)}</div>
     </div></div>
    <div class="card"><h3>Carta</h3>
     ${SAL.cats.length?`<div class="tabs" style="flex-wrap:wrap;margin-top:10px">${SAL.cats.map(c=>`<button class="${c.id===catSel?'on':''}" data-a="cat" data-id="${esc(c.id)}">${esc(c.nombre)}</button>`).join('')}</div>
@@ -833,12 +845,12 @@ function V_cocina(){
 }
 function V_carta(){
   if(!SAL.ok)return '<p class="mut">Cargando…</p>';if(SAL.falta)return salFalta();
-  return `<div class="head"><div class="sp"><h1>Carta</h1><p class="mut" style="margin:6px 0 0">Productos, precios y fotos. Lo que marques como agotado no aparece para pedir. Los cambios se guardan solos y les llegan a todos.</p></div></div>
+  return `<div class="head"><div class="sp"><h1>Carta</h1><p class="mut" style="margin:6px 0 0">Productos${esComp()?', precios y fotos':' y precios'}. Lo que marques como agotado no aparece para pedir. Los cambios se guardan solos y les llegan a todos.</p></div></div>
   <div class="grid" style="max-width:860px">
-  ${disenoCard()}
+  ${esComp()?disenoCard():upsellCard()}
   ${SAL.cats.map(c=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(c.nombre)}</h3><span class="row" style="gap:8px"><label class="row sm" style="gap:8px">Va a <select data-ch="csec" data-id="${esc(c.id)}" style="width:auto;min-height:36px">${['cocina','barra'].map(s=>`<option value="${s}"${c.sector===s?' selected':''}>${s==='cocina'?'Cocina':'Barra'}</option>`).join('')}</select></label><button class="btn link s" data-a="cdel" data-id="${esc(c.id)}">Borrar categoría</button></span></div>
-   ${SAL.prods.filter(p=>p.cat===c.id).map(p=>{const ft=safeImg(p.foto);return `<div class="prow"><label class="fotob" title="Foto de ${esc(p.nombre)}" style="${ft?`background-image:url('${esc(ft)}');border-style:solid`:''}">${ft?'':'+ Foto'}<input type="file" accept="image/*" data-ch="pfoto" data-id="${esc(p.id)}"></label><div class="pf"><div class="pl"><input value="${esc(p.nombre)}" data-ch="pnom" data-id="${esc(p.id)}" aria-label="Nombre" maxlength="80" style="flex:1 1 160px"><input type="number" min="0" value="${p.precio}" data-ch="pprecio" data-id="${esc(p.id)}" aria-label="Precio de ${esc(p.nombre)}" style="width:120px"></div>
-     <input value="${esc(p.desc)}" data-ch="pdesc" data-id="${esc(p.id)}" maxlength="160" placeholder="Descripción para la carta digital (opcional)" aria-label="Descripción de ${esc(p.nombre)}">
+   ${SAL.prods.filter(p=>p.cat===c.id).map(p=>{const ft=safeImg(p.foto);return `<div class="prow">${esComp()?'':'<!--'}<label class="fotob" title="Foto de ${esc(p.nombre)}" style="${ft?`background-image:url('${esc(ft)}');border-style:solid`:''}">${ft?'':'+ Foto'}<input type="file" accept="image/*" data-ch="pfoto" data-id="${esc(p.id)}"></label>${esComp()?'':'-->'}<div class="pf"><div class="pl"><input value="${esc(p.nombre)}" data-ch="pnom" data-id="${esc(p.id)}" aria-label="Nombre" maxlength="80" style="flex:1 1 160px"><input type="number" min="0" value="${p.precio}" data-ch="pprecio" data-id="${esc(p.id)}" aria-label="Precio de ${esc(p.nombre)}" style="width:120px"></div>
+     ${esComp()?'':'<!--'}<input value="${esc(p.desc)}" data-ch="pdesc" data-id="${esc(p.id)}" maxlength="160" placeholder="Descripción para la carta digital (opcional)" aria-label="Descripción de ${esc(p.nombre)}">${esComp()?'':'-->'}
      <div class="pl"><label class="chk" style="font-size:14px;white-space:nowrap"><input type="checkbox" data-ch="pdisp" data-id="${esc(p.id)}" ${p.disp?'':'checked'}> Agotado</label>${ft?`<button class="btn link s" data-a="pfquita" data-id="${esc(p.id)}">Quitar foto</button>`:''}<span class="sp"></span><button class="btn link s" data-a="pdel" data-id="${esc(p.id)}">Borrar</button></div></div></div>`}).join('')||'<p class="mut">Sin productos.</p>'}
   </div>`).join('')}
   ${SAL.cats.length?`<form class="card grid" data-f="padd"><h3>Agregar producto</h3><div class="fr"><label>Nombre<input name="nombre" required maxlength="80"></label><label>Precio<input type="number" name="precio" min="0" required inputmode="numeric"></label><label>Categoría<select name="cat">${SAL.cats.map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('')}</select></label></div><div><button class="btn red">Agregar</button></div></form>`:''}
@@ -1046,6 +1058,7 @@ const cprod=id=>(CD&&CD.prods.find(p=>p.id===id))||{nombre:'',precio:0};
 const cliNombre=()=>{try{return localStorage.getItem('brigada-cli-nombre')||''}catch(e){return ''}};
 const mozoBtn=o=>o&&o.aviso==='mozo'?`<span class="btn ghost s" style="display:inline-flex;align-items:center;gap:6px;flex:none;cursor:default;color:var(--teal)">${BELL} El mozo ya viene</span>`:`<button class="btn ghost s" style="display:inline-flex;align-items:center;gap:6px;flex:none;border-color:var(--red);color:var(--redink)" data-a="climozo">${BELL} Llamar al mozo</button>`;
 function V_cliente(){
+  if(CD&&CD.sin_plan)return `<div class="cli"><div class="card" style="margin-top:20vh;text-align:center"><h3>${esc(CD.local.nombre)}</h3><p style="margin:8px 0 0">Este local todavía no tiene la carta digital activa. Pedile la carta al mozo.</p></div></div>`;
   if(!CD)return `<div class="cli"><div class="card" style="margin-top:20vh;text-align:center"><p style="margin:0 0 12px">${esc(cliErr||'Cargando la carta…')}</p>${cliErr?'<button class="btn" data-a="clireload">Volver a intentar</button>':''}</div></div>`;
   const E=estiloDe(CD.local.estilo),o=CD.orden,logo=safeImg(E.logo),port=safeImg(E.portada);
   const cats=CD.cats||[];if(!cats.some(c=>c.id===cliCat))cliCat=(cats[0]||{}).id;
@@ -1243,6 +1256,7 @@ const ACT={
   admback:()=>{screen='app';if(view==='admin')view='';render()},
   admreload:()=>openAdmin(),
   afechas:id=>openFechas(id),
+  plan:async id=>{const pl=id==='base'?'base':'completa';if(planDe(L)===pl)return;await q(sb.rpc('cambiar_plan',{p_local:L.id,p_plan:pl}),'Listo: ahora estás en el plan '+PLANES[pl].n);L.plan=pl;const m=mems.find(x=>x.local_id===L.id);if(m&&m.locales)m.locales.plan=pl;render()},
   apago:(id,t)=>twoStep(t,async()=>{const d=await q(sb.rpc('admin_registrar_pago',{p_local:id,p_meses:1}));toast('Pago registrado: pagado hasta el '+fLabel(d));openAdmin()}),
   scan:async()=>{const box=$('#reader');if(!box)return;box.hidden=false;
     try{await loadScript(SCAN_LIB)}catch(e){box.hidden=true;return toast('No se pudo cargar el lector. Revisá la conexión.')}
@@ -1276,7 +1290,7 @@ const FORM={
     if(v&&d.get('ini')===d.get('fin'))return toast('La entrada y la salida no pueden ser iguales');
     const nt=u.turnos.slice();[i,...d.getAll('dias').map(Number)].forEach(k=>nt[k]=v);
     await q(sb.from('miembros').update({turnos:nt}).eq('id',u.id),'Horario guardado');u.turnos=nt;close();render()},
-  bcfg:async d=>{const row={precio:String(d.get('precio')||'').trim()||null,whatsapp:String(d.get('whatsapp')||'').replace(/\D/g,'')||null,link_pago:safeUrl(d.get('link_pago'))||null,dias_prueba:Math.max(0,+d.get('dias_prueba')||30),dias_gracia:Math.max(0,+d.get('dias_gracia')||7)};
+  bcfg:async d=>{const row={precio:String(d.get('precio')||'').trim()||null,precio_completa:String(d.get('precio_completa')||'').trim()||null,link_pago_completa:safeUrl(d.get('link_pago_completa'))||null,whatsapp:String(d.get('whatsapp')||'').replace(/\D/g,'')||null,link_pago:safeUrl(d.get('link_pago'))||null,dias_prueba:Math.max(0,+d.get('dias_prueba')||30),dias_gracia:Math.max(0,+d.get('dias_gracia')||7)};
     if(String(d.get('link_pago')||'').trim()&&!row.link_pago)return toast('El link de pago tiene que empezar con https://');
     await q(sb.from('brigada_config').update(row).eq('id',1),'Configuración guardada');CFGB={...CFGB,...row};render()},
   afechas:async(d,f)=>{await q(sb.rpc('admin_set_fechas',{p_local:f.dataset.id,p_prueba:d.get('prueba'),p_pagado:d.get('pagado')||null}),'Fechas guardadas');close();openAdmin()},
@@ -1292,7 +1306,7 @@ const FORM={
     if(data.session){session=data.session;return afterLogin()}
     authMode='login';authMsg='Te mandamos un email a '+email+' para confirmar la cuenta. Abrilo (revisá spam) y después entrá acá.';render()},
   newpass:async d=>{const{error}=await sb.auth.updateUser({password:String(d.get('password'))});if(error)return toast(traducir(error.message));toast('Contraseña actualizada');authMode='login';const{data}=await sb.auth.getSession();session=data.session;if(session)afterLogin();else{screen='auth';render()}},
-  crearlocal:async d=>{await q(sb.rpc('crear_local',{p_nombre:d.get('local'),p_mi_nombre:d.get('nombre'),p_ciudad:d.get('ciudad')||null}),'¡Listo! Tu local está creado');await afterLogin()},
+  crearlocal:async d=>{await q(sb.rpc('crear_local',{p_nombre:d.get('local'),p_mi_nombre:d.get('nombre'),p_ciudad:d.get('ciudad')||null,p_plan:d.get('plan')==='base'?'base':'completa'}),'¡Listo! Tu local está creado');await afterLogin()},
   venta:async d=>{const v={local_id:L.id,fecha:d.get('fecha'),efectivo:+d.get('efectivo')||0,tarjeta:+d.get('tarjeta')||0,qr:+d.get('qr')||0,nota:d.get('nota')||null};if(!tot(v))return toast('Cargá al menos un monto');const r=await q(sb.from('ventas').insert(v).select().single(),'Ventas guardadas: '+fmt(tot(v)));S.ventas.push(normV(r));mes=r.fecha.slice(0,7);cajaTab='ventas';render()},
   gasto:async d=>{const g={local_id:L.id,fecha:d.get('fecha'),cat:d.get('cat'),descr:d.get('descr'),monto:+d.get('monto'),fact_a:!!d.get('fact_a')};const r=await q(sb.from('gastos').insert(g).select().single(),'Gasto guardado');S.gastos.push(normG(r));mes=r.fecha.slice(0,7);cajaTab='gastos';render()},
   msg:async d=>{const p=d.get('para');const r=await q(sb.from('mensajes').insert({local_id:L.id,de_nombre:me.nombre,para:p==='todos'?null:p,titulo:d.get('titulo'),texto:d.get('texto')}).select().single(),'Mensaje enviado');S.msgs.unshift(normM(r));render()},
@@ -1315,6 +1329,9 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
 document.addEventListener('change',async e=>{const t=e.target;
   if(['pnom','pprecio','pdisp','csec'].includes(t.dataset.ch)){try{await changeSalon(t)}catch(err){}return}
   if(['pdesc','pfoto','elogo','eportada','qrauto','ecolor','efondo','efuente','ebien','ealias'].includes(t.dataset.ch)){try{await changeQR(t)}catch(err){}return}
+  if(t.name==='plan'&&t.closest('.planes')){t.closest('.planes').querySelectorAll('.plancard').forEach(c=>c.classList.toggle('on',c.contains(t)));return}
+  if(t.name==='planaj'){try{await ACT.plan(t.value)}catch(e){}return}
+  if(t.dataset.ch==='aplan'){try{await q(sb.rpc('admin_set_plan',{p_local:t.dataset.id,p_plan:t.value}),'Plan cambiado');const l=ADM.find(x=>x.id===t.dataset.id);if(l)l.plan=t.value;render()}catch(e){}return}
   if(t.dataset.ch==='mes'){mes=t.value;render()}
   else if(t.dataset.ch==='audf'){audFiltro=t.value;render()}
   else if(t.dataset.ch==='local'){const m=mems.find(x=>x.local_id===t.value);if(m)enterLocal(m)}
@@ -1322,6 +1339,7 @@ document.addEventListener('change',async e=>{const t=e.target;
     const nt=u.turnos.slice();nt[+t.dataset.i]=v;try{await q(sb.from('miembros').update({turnos:nt}).eq('id',u.id),'Horario guardado');u.turnos=nt;const h=document.getElementById('hs-'+u.id);if(h)h.textContent=hsSem(u)}catch(err){t.value=u.turnos[+t.dataset.i]}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
+if(new URLSearchParams(location.search).has('alta')){authMode='signup';{const pl=new URLSearchParams(location.search).get('plan');if(pl)try{sessionStorage.setItem('brigada-plan',pl==='base'?'base':'completa')}catch(e){}}history.replaceState(null,'',location.pathname)}
 {const tk=new URLSearchParams(location.search).get('fichar');if(tk){try{sessionStorage.setItem(PEND,tk)}catch(e){}history.replaceState(null,'',location.pathname)}}
 /* aviso de versión nueva (útil en la app instalada en el iPhone) */
 let avisoVersion=false;
