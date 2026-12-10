@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brigada · Gestión gastronómica</title>
 <meta name="theme-color" content="#d9412b">
-<meta name="description" content="Gestión de locales gastronómicos: ventas, gastos, sueldos, horarios y mensajes del equipo.">
+<meta name="description" content="Salón, pedidos por QR y online, cocina, caja, sueldos y los números del mes en un solo lugar. Para cafés, bares, restós y más.">
+<meta property="og:title" content="Brigada · El sistema para tu local gastronómico">
+<meta property="og:description" content="Salón, pedidos, cocina, caja, sueldos y números del mes en un solo lugar. Primer mes gratis.">
+<meta property="og:type" content="website"><meta property="og:image" content="https://brigada-app-nine.vercel.app/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="es_AR"><meta property="og:site_name" content="Brigada"><meta name="twitter:card" content="summary_large_image">
+<script>/* Quien entra a la dirección sin sesión ve la web; el link "Entrar" trae ?entrar=1 */if(!location.search&&!location.hash){try{if(!Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)))location.replace('/web.html')}catch(e){}}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/png;base64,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">
 <link rel="apple-touch-icon" href="data:image/png;base64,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">
@@ -149,6 +153,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .resena{margin-bottom:14px;border:2px solid #f4b400}.resena .btn{display:flex;width:100%;min-height:48px;align-items:center;justify-content:center;text-decoration:none}.stars{display:inline-flex;gap:2px}
 .ptipo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.ptipo button{border:2px solid var(--line);background:var(--pan);color:var(--ink);border-radius:14px;padding:12px 14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;font:inherit;min-height:56px}.ptipo button span{font-size:13px;color:var(--mut)}.ptipo button.on{border-color:var(--red);background:var(--bg)}
 .psteps{display:flex;gap:6px}.pst{flex:1;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mut);text-align:center}.pst i{display:block;height:6px;border-radius:3px;background:var(--line)}.pst.on i{background:var(--red)}.pst.now span{color:var(--ink);font-weight:700}
+.tkpg{break-after:page;page-break-after:always;height:10mm;border-bottom:2px dashed #000;margin-bottom:6mm}
+details.guia{border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--card,#fff)}details.guia summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px;display:flex;align-items:center}details.guia[open] summary{border-bottom:1px solid var(--line)}details.guia ol{margin:10px 0;padding-left:20px;display:grid;gap:6px}details.guia code{background:var(--pan);padding:1px 6px;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+.factx{display:flex;gap:10px;align-items:center;padding:10px 14px;border:1px dashed var(--line);border-radius:12px;color:var(--mut,#6b6158)}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 12px;margin-top:8px}
 .pgrid2{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));align-items:start}.pcard.nuevo{border:2px solid var(--red)}
 fieldset.pagos{border:0;padding:0;margin:0;display:grid;gap:10px}fieldset.pagos legend{font-weight:600;margin-bottom:8px;padding:0}
@@ -173,7 +180,7 @@ fieldset.pagos{border:0;padding:0;margin:0;display:grid;gap:10px}fieldset.pagos 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script>
 {
-const APP_VERSION='2026-12-09-2';
+const APP_VERSION='2026-12-10-1';
 const SB_URL='https://czfgsgcoeilxabpkqetz.supabase.co';
 const SB_KEY='sb_publishable_X5U5EhMlTKmgzGgEHkd1qg_xLPe6aez';
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
@@ -353,7 +360,8 @@ function infoCard(){
 }
 
 /* ---------- panel Brigada (solo administradores de Brigada) ---------- */
-async function openAdmin(back){admBack=back||admBack;screen='loading';render();await loadCfg();try{ADM=await q(sb.rpc('admin_locales'))||[]}catch(e){ADM=[]}screen='admin';render()}
+async function openAdmin(back){admBack=back||admBack;screen='loading';render();await loadCfg();try{ADM=await q(sb.rpc('admin_locales'))||[]}catch(e){ADM=[]}try{const r=await sb.rpc('admin_tramites');TRAM=r.error?null:(r.data||[])}catch(e){TRAM=null}screen='admin';render()}
+let TRAM=null;
 const pnum=t=>+String(t||'').replace(/[^\d,]/g,'').replace(',','.')||0;
 function V_admin(){
   const rows=ADM.map(l=>({...l,st:estadoSus(l)}));
@@ -371,6 +379,9 @@ function V_admin(){
   ${rows.map(l=>{const wa=l.duenio_tel?'https://wa.me/'+String(l.duenio_tel).replace(/\D/g,''):'';return `<tr><td><b>${esc(l.nombre)}</b><br><span class="sm mut">${esc(l.ciudad||'')} · desde ${esc(fLabel(String(l.creado_en).slice(0,10)))}</span></td><td>${esc(l.duenio||'—')}<br><span class="sm mut">${esc(l.duenio_email||'')}${l.duenio_tel?' · '+esc(l.duenio_tel):''}</span></td><td class="n">${l.empleados}</td><td>${l.ultima_venta?esc(fLabel(l.ultima_venta)):'<span class="mut">Sin cargas</span>'}</td><td><select data-ch="aplan" data-id="${esc(l.id)}" aria-label="Plan de ${esc(l.nombre)}" style="width:auto;min-height:36px">${['base','completa'].map(k=>`<option value="${k}"${planDe(l)===k?' selected':''}>${PLANES[k].n}</option>`).join('')}</select></td><td>${badge(l.st)}</td><td class="n"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn s" data-a="apago" data-id="${esc(l.id)}">Pagó 1 mes</button><button class="btn ghost s" data-a="afechas" data-id="${esc(l.id)}">Fechas</button></div></td></tr>`}).join('')||'<tr><td colspan="6" class="mut">Todavía no hay locales registrados.</td></tr>'}
   </tbody></table></div>
   <p class="note">"Pagó 1 mes" suma un mes desde el último vencimiento, o desde que termina la prueba si todavía está en prueba. Con "Fechas" corregís a mano.</p></div>
+  ${TRAM?`<div class="card" style="margin-top:16px"><div class="row"><h3 class="sp">Bajas y arrepentimientos</h3>${TRAM.filter(t=>!t.atendido).length?`<span class="badge deb">${TRAM.filter(t=>!t.atendido).length} sin responder</span>`:''}</div>
+   <p class="mut sm" style="margin:4px 0 8px">Pedidos que llegan desde el botón de baja y el de arrepentimiento de la web. Hay que confirmarlos por mail dentro de las 24 horas, con el código.</p>
+   ${TRAM.map(t=>`<div class="li" style="align-items:flex-start;gap:12px"><span><b>${t.tipo==='baja'?'Baja':'Arrepentimiento'} · ${esc(t.codigo)}</b>${t.atendido?' <span class="badge ok">Respondido</span>':''}<br><span class="sm">${esc(t.nombre)} · <a href="mailto:${esc(t.email)}?subject=${encodeURIComponent('Brigada · trámite '+t.codigo)}">${esc(t.email)}</a>${t.tel?' · '+esc(t.tel):''}${t.local?' · '+esc(t.local):''}</span><br><span class="sm mut">${esc(fLabel(String(t.creado_en).slice(0,10)))} ${hm(t.creado_en)}${t.motivo?' · '+esc(t.motivo):''}</span></span><button class="btn ${t.atendido?'link':'ghost'} s" data-a="tramok" data-id="${esc(t.id)}" data-ok="${t.atendido?'':'1'}">${t.atendido?'Marcar sin responder':'Marcar respondido'}</button></div>`).join('')||'<p class="mut" style="margin:0">No hay pedidos.</p>'}</div>`:''}
   <form class="card grid" data-f="bcfg" style="margin-top:16px;max-width:760px"><h3>Configuración del servicio</h3>
    <div class="fr"><label>Precio plan Base (como se muestra)<input name="precio" value="${esc(CFGB.precio||'')}" placeholder="$ 25.000"></label><label>Precio plan Completa<input name="precio_completa" value="${esc(CFGB.precio_completa||'')}" placeholder="$ 35.000"></label></div>
    <label>Link de pago de Mercado Pago · plan Base<input name="link_pago" value="${esc(CFGB.link_pago||'')}" placeholder="https://www.mercadopago.com.ar/subscriptions/checkout?..."></label>
@@ -402,6 +413,7 @@ function V_auth(){
    <label>Contraseña<input type="password" name="password" minlength="6" required autocomplete="${lg?'current-password':'new-password'}"></label>
    <div class="row"><button class="btn red">${lg?'Entrar':'Crear cuenta'}</button><span class="sp"></span>${lg?'<button type="button" class="btn link" data-a="forgot">Olvidé mi contraseña</button>':''}</div>
    <p class="note" style="margin:0">${lg?'Si tu encargado te agregó al equipo, creá tu cuenta con ese mismo email.':'Dueños: después de crear la cuenta vas a poder registrar tu local. Empleados: usá el email con el que te agregaron.'}</p>
+   ${lg?'':'<p class="sm mut" style="margin:0">Al crear la cuenta aceptás los <a href="/legales.html#terminos" target="_blank" rel="noopener" style="color:inherit">Términos y condiciones</a> y la <a href="/legales.html#privacidad" target="_blank" rel="noopener" style="color:inherit">Política de privacidad</a>.</p>'}
    <div style="border-top:1px solid var(--line);padding-top:12px"><button type="button" class="btn link" data-a="pantmode" style="padding:0">Usar este dispositivo como pantalla del local</button></div>
   </form>${infoCard()}</div></section>`;
 }
@@ -787,6 +799,7 @@ async function loadSalon(){
   if(!SAL.zonas.some(z=>z.id===zonaSel))zonaSel=SAL.zonas[0]?SAL.zonas[0].id:null;
   if(!SAL.cats.some(c=>c.id===catSel))catSel=SAL.cats[0]?SAL.cats[0].id:null;
   await loadPedidos();
+  impCheck(comandas());
   const pend=comandas().filter(k=>!k.listo).length;if(view==='cocina'&&cocPrev>=0&&pend>cocPrev)beep();cocPrev=pend;
   const nec=SAL.ordenes.filter(o=>o.aviso||o.items.some(i=>i.st==='pendiente')).length;if(['salon','mesa'].includes(view)&&necPrev>=0&&nec>necPrev)beep();necPrev=nec;
 }
@@ -802,9 +815,9 @@ setInterval(async()=>{if(screen==='app'&&SALV.includes(view)&&document.visibilit
 async function sx(p,ok){await q(p,ok);await loadSalon();render()}
 
 function navSalon(nav){
-  if(esPant()){const r=[],pu=me.puesto||'';if(/salón/.test(pu)){r.push(['salon','Salón']);if(esComp())r.push(['pedidos','Pedidos online'+pedCount()])}if(/cocina/.test(pu))r.push(['cocina','Cocina y barra']);return r.length?r:[['salon','Salón']]}
+  if(esPant()){const r=[],pu=me.puesto||'';if(/salón/.test(pu)){r.push(['salon','Salón']);if(esComp())r.push(['pedidos','Pedidos online'+pedCount()])}if(/cocina/.test(pu))r.push(['cocina','Cocina y barra']);return (r.length?r:[['salon','Salón']]).concat([['impresoras','Impresora']])}
   if(!usaSalon())return nav;
-  if(isG())return [nav[0],['salon','Salón'],...(esComp()?[['pedidos','Pedidos online'+pedCount()]]:[]),['cocina','Cocina y barra'],['carta','Carta'],['arqueo','Caja'],...nav.slice(1)];
+  if(isG())return [nav[0],['salon','Salón'],...(esComp()?[['pedidos','Pedidos online'+pedCount()]]:[]),['cocina','Cocina y barra'],['carta','Carta'],['arqueo','Caja'],['impresoras','Impresoras'],...nav.slice(1)];
   const ex=[];if(MOZO_P.includes(me.puesto)){ex.push(['salon','Salón']);if(esComp())ex.push(['pedidos','Pedidos online'+pedCount()])}if(COC_P.includes(me.puesto))ex.push(['cocina','Cocina y barra']);if(puedeCaja())ex.push(['arqueo','Caja']);
   return ex.concat(nav);
 }
@@ -920,6 +933,7 @@ function openCobro(){
    <div class="row" style="gap:8px"><span class="sm mut">Todo con:</span><button type="button" class="btn ghost s" data-a="cfill" data-id="efectivo">Efectivo</button><button type="button" class="btn ghost s" data-a="cfill" data-id="tarjeta">Tarjeta</button><button type="button" class="btn ghost s" data-a="cfill" data-id="qr">QR</button></div>
    <div class="fr"><label>Efectivo<input type="number" name="efectivo" min="0" value="${tot}" inputmode="numeric"></label><label>Tarjeta<input type="number" name="tarjeta" min="0" value="0" inputmode="numeric"></label><label>QR / transferencia<input type="number" name="qr" min="0" value="0" inputmode="numeric"></label></div>
    <p id="cres" style="margin:0;font-weight:600"></p>
+   ${isG()||MOZO_P.includes(me.puesto)?`<div class="factx"><input type="checkbox" disabled aria-label="Facturar esta cuenta" style="width:22px;height:22px;flex:none;min-height:0"><span class="sp"><b>Facturar esta cuenta</b><br><span class="sm">Factura A o B, impresa en el ticket.</span></span><span class="badge pend">Próximamente</span></div>`:''}
    <div><button class="btn red">Confirmar cobro</button></div></form>`;
   $('#modal').hidden=false;
   const f=$('#sheet form'),upd=()=>{const t=cobroTot(f),pa=(+f.efectivo.value||0)+(+f.tarjeta.value||0)+(+f.qr.value||0),pp=t/Math.max(1,+f.partes.value||1);
@@ -945,7 +959,7 @@ document.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=nul
 
 /* tickets para imprimir */
 let TK={html:'',titulo:''};
-const papel=()=>{try{return +localStorage.getItem('brigada-papel')||80}catch(e){return 80}};
+const papel=()=>papelImp();
 const tkMoney=n=>'$ '+Math.round(n||0).toLocaleString('es-AR');
 const tkFH=d=>new Date(d).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
 const tkR=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
@@ -966,7 +980,7 @@ function openTicket(html,titulo){
    <div class="row" style="gap:8px"><span class="sm mut">Papel:</span><button type="button" class="btn s ${pa===80?'':'ghost'}" data-a="tkpapel" data-id="80">80 mm</button><button type="button" class="btn s ${pa===58?'':'ghost'}" data-a="tkpapel" data-id="58">58 mm</button></div>
    <div class="tk" style="width:${pa===58?219:302}px">${html}</div>
    <div class="row"><button type="button" class="btn red" data-a="tkprint">Imprimir</button><button type="button" class="btn ghost" data-a="close">Listo</button></div>
-   <p class="note" style="margin:0">Elegí tu impresora de tickets en la ventana de impresión.</p></div>`;
+   <p class="note" style="margin:0">Elegí tu impresora de tickets en la ventana de impresión. Para configurarla, andá a Impresoras.</p></div>`;
   $('#modal').hidden=false;drawTkQR();
 }
 {const t=document.createElement('div');t.id='ticket';document.body.appendChild(t);window.addEventListener('afterprint',()=>document.body.classList.remove('ptk'))}
@@ -1011,8 +1025,8 @@ const ACT_SALON={
   tkpre:async()=>{const o=ordenDe(mesaSel);if(!o)return;if(o.estado!=='cuenta'){try{await q(sb.from('ordenes').update({estado:'cuenta'}).eq('id',o.id));o.estado='cuenta';render()}catch(e){}}openTicket(tkPrecuenta(o),'Precuenta · Mesa '+mesaNom(o.mesa))},
   tkcob:id=>{const c=SAL.cobros.find(x=>x.id===id);if(c)openTicket(tkCobro(c),'Comprobante · Mesa '+(c.mesa||''))},
   tkcom:id=>{const k=comandas().find(x=>x.id===id);if(k)openTicket(tkComanda(k),'Comanda · '+kLabel(k))},
-  tkpapel:id=>{try{localStorage.setItem('brigada-papel',id)}catch(e){}openTicket(TK.html,TK.titulo)},
-  tkprint:()=>{const t=$('#ticket'),sh=$('#sheet .tk');t.innerHTML=sh?sh.innerHTML:TK.html;t.style.setProperty('--tw',papel()+'mm');t.style.setProperty('--tf',papel()===58?'9pt':'11pt');document.body.classList.add('ptk');try{window.print()}catch(e){toast('Este navegador no permite imprimir')}setTimeout(()=>document.body.classList.remove('ptk'),1500)}
+  tkpapel:id=>{setIMP({papel:+id});openTicket(TK.html,TK.titulo)},
+  tkprint:()=>{const sh=$('#sheet .tk');imprimir(sh?sh.innerHTML:TK.html)},
 };
 const FORM_SALON={
   abrir:async(d,f)=>{const mid=f.dataset.id;await q(sb.from('ordenes').insert({local_id:L.id,mesa_id:mid,personas:Math.max(1,+d.get('personas')||1),mozo_id:d.get('mozo')||null}));await loadSalon();close();mesaSel=mid;view='mesa';render();scrollTo(0,0)},
@@ -1023,7 +1037,7 @@ const FORM_SALON={
   cobro:async(d,f)=>{const t=cobroTot(f),ta=+d.get('tarjeta')||0,qr=+d.get('qr')||0,ef=+d.get('efectivo')||0;
     if(ta+qr>t)return toast('Tarjeta y QR suman más que el total');if(ef+ta+qr<t)return toast('Falta cobrar '+fmt(t-ef-ta-qr));
     const c=await q(sb.rpc('cobrar_orden',{p_orden:f.dataset.id,p_descuento:+d.get('desc')||0,p_efectivo:ef,p_tarjeta:ta,p_qr:qr}));
-    await loadSalon();await reloadVentas();view='salon';render();toast('Cobrado '+fmt(c.total)+(+c.vuelto?' · vuelto '+fmt(c.vuelto):''));openTicket(tkCobro(c),'Comprobante · Mesa '+(c.mesa||''))},
+    await loadSalon();await reloadVentas();view='salon';render();toast('Cobrado '+fmt(c.total)+(+c.vuelto?' · vuelto '+fmt(c.vuelto):''));openTicket(tkCobro(c),'Comprobante · Mesa '+(c.mesa||''));if(IMP().auto&&IMP().tickets)setTimeout(()=>imprimir(tkCobro(c)),150)},
   cabrir:async d=>{await q(sb.rpc('abrir_caja',{p_local:L.id,p_inicial:+d.get('inicial')||0}),'Caja abierta');await loadSalon();render()},
   ccerrar:async d=>{const c=await q(sb.rpc('cerrar_caja',{p_local:L.id,p_contado:+d.get('contado')||0}));await loadSalon();render();const df=+c.dif;toast(df===0?'Caja cerrada: justa':df>0?'Caja cerrada: sobran '+fmt(df):'Caja cerrada: faltan '+fmt(-df))},
   padd:async(d,f)=>{await sx(sb.from('carta_prods').insert({local_id:L.id,cat_id:d.get('cat'),nombre:String(d.get('nombre')).trim(),precio:Math.max(0,+d.get('precio')||0),orden:SAL.prods.length}),'Producto agregado');const nf=document.querySelector('form[data-f=padd] input[name=nombre]');if(nf)nf.focus()},
@@ -1387,6 +1401,8 @@ function V_pedidos(){
   const hs=D.horario||[];
   return `<div class="head"><div class="sp"><h1>Pedidos online</h1><p class="mut" style="margin:6px 0 0">Delivery y retiro en el local. Los clientes piden desde tu link y acá los aceptás. Suena un aviso cuando entra uno.</p></div>${isG()?`<button class="btn ${D.on?'ghost':'red'}" data-a="pon">${D.on?'Pausar pedidos':'Abrir pedidos'}</button>`:''}</div>
   ${D.on?'':'<div class="sus warn"><b>Los pedidos online están pausados.</b>&nbsp;Los clientes ven que no estás tomando pedidos.</div>'}
+  ${D.on&&!(D.horario||[]).some(h=>String(h||'').trim())?'<div class="sus warn"><b>Todavía no cargaste el horario.</b>&nbsp;Sin horario, los clientes ven el local cerrado. Cargalo abajo, en Configuración.</div>':''}
+  ${SAL.prods&&!SAL.prods.some(p=>p.disp!==false)?'<div class="sus warn"><b>Tu carta está vacía.</b>&nbsp;Cargá los productos en Carta para que los clientes puedan pedir.</div>':''}
   <div class="tabs">${[['nuevo','Nuevos'],['curso','En curso'],['fin','Terminados hoy']].map(([k,t])=>`<button class="${pedTab===k?'on':''}" data-a="ptab" data-id="${k}">${t} (${grp[k].length})</button>`).join('')}</div>
   <div class="pgrid2">${grp[pedTab].slice().sort((a,b)=>pedTab==='fin'?b.creado_en.localeCompare(a.creado_en):a.creado_en.localeCompare(b.creado_en)).map(card).join('')||`<div class="card"><p class="mut" style="margin:0">${pedTab==='nuevo'?'No hay pedidos nuevos.':pedTab==='curso'?'No hay pedidos en curso.':'Todavía no terminaste pedidos hoy.'}</p></div>`}</div>
   ${isG()?`<form class="card grid" data-f="dlvcfg" style="margin-top:20px;max-width:860px"><h3>Configuración</h3>
@@ -1401,7 +1417,7 @@ async function guardarDeliv(c,msg){const d=Object.assign(DLV(),c);await q(sb.fro
 const ACT_PED={
   ptab:id=>{pedTab=id;render()},
   pon:async()=>{const on=!DLV().on;await guardarDeliv({on},on?'Pedidos online abiertos':'Pedidos online pausados');render()},
-  pacept:async id=>{await q(sb.rpc('pedido_estado',{p_id:id,p_estado:'cocina'}),'Pedido en la cocina');await loadPedidos();render()},
+  pacept:async id=>{await q(sb.rpc('pedido_estado',{p_id:id,p_estado:'cocina'}),'Pedido en la cocina');await loadPedidos();render();const p=PEDS.find(x=>x.id===id);if(p&&IMP().auto&&IMP().pedidos)setTimeout(()=>imprimir(tkPedido(p)),400)},
   prech:(id,t)=>twoStep(t,async()=>{await q(sb.rpc('pedido_estado',{p_id:id,p_estado:'cancelado'}),'Pedido rechazado: el cliente lo ve en su pantalla');await loadPedidos();render()}),
   plisto:async id=>{await q(sb.rpc('pedido_estado',{p_id:id,p_estado:'listo'}));await loadPedidos();render()},
   psale:async id=>{await q(sb.rpc('pedido_estado',{p_id:id,p_estado:'encamino'}),'Salió el envío');await loadPedidos();render()},
@@ -1454,7 +1470,71 @@ const FORM_PANT={
     try{await q(sb.rpc('vincular_pantalla',{p_codigo:code}),'Pantalla conectada');authMode='login';await afterLogin()}catch(e){}}
 };
 
-const VIEWS={pedidos:V_pedidos,salon:V_salon,mesa:V_mesa,cocina:V_cocina,carta:V_carta,arqueo:V_arqueo,historial:V_historial,admin:()=>'',fichar:V_fichar,fichaje:V_fichaje,resumen:V_resumen,caja:V_caja,equipo:V_equipo,horarios:V_horarios,sueldos:V_sueldos,mensajes:V_mensajes,socios:V_socios,ajustes:V_ajustes,semana:V_semana,inbox:V_inbox,pagos:V_pagos,datos:V_datos};
+/* ---------- Impresoras y facturación ---------- */
+const IMPK='brigada-imp',IMP0={cocina:true,barra:true,juntar:false,tickets:true,pedidos:true,auto:false,copias:1,papel:80};
+const IMP=()=>{let c={};try{c=JSON.parse(localStorage.getItem(IMPK)||'{}')}catch(e){}return Object.assign({},IMP0,c)};
+const setIMP=ch=>{try{localStorage.setItem(IMPK,JSON.stringify(Object.assign(IMP(),ch)))}catch(e){}};
+const papelImp=()=>+IMP().papel===58?58:80;
+function imprimir(html){const t=$('#ticket'),pa=papelImp();t.innerHTML=html;t.style.setProperty('--tw',pa+'mm');t.style.setProperty('--tf',pa===58?'9pt':'11pt');document.body.classList.add('ptk');try{window.print()}catch(e){toast('Este navegador no permite imprimir')}setTimeout(()=>document.body.classList.remove('ptk'),1500)}
+const TKPG='<div class="tkpg"></div>';
+let impVistos=null;
+function impCheck(lista){
+  let v=impVistos;if(!v){try{v=JSON.parse(localStorage.getItem(IMPK+'-v')||'null')}catch(e){}}
+  const ids=lista.map(k=>k.id);if(!v){impVistos=ids.slice(-300);try{localStorage.setItem(IMPK+'-v',JSON.stringify(impVistos))}catch(e){}return}
+  const nuevas=lista.filter(k=>!v.includes(k.id));if(!nuevas.length)return;impVistos=v.concat(nuevas.map(k=>k.id)).slice(-300);try{localStorage.setItem(IMPK+'-v',JSON.stringify(impVistos))}catch(e){}
+  const c=IMP();if(!c.auto)return;const mias=nuevas.filter(k=>c[k.sector]);if(!mias.length)return;
+  let tks=[];if(c.juntar&&c.cocina&&c.barra){const g={};mias.forEach(k=>{const id=(k.mesa||k.ped)+'|'+k.hora;(g[id]=g[id]||[]).push(k)});tks=Object.values(g).map(ks=>tkComandaJunta(ks))}else tks=mias.map(tkComanda);
+  const all=[];tks.forEach(t=>{for(let i=0;i<Math.max(1,Math.min(3,+c.copias||1));i++)all.push(t)});setTimeout(()=>imprimir(all.join(TKPG)),150);
+}
+function tkComandaJunta(ks){const k=ks[0];return `<div class="c big">COMANDA</div><hr><div class="big">${esc(kLabel(k))}</div><div>${esc(k.ped?'Pedido online':uName(k.mozo))} · ${tkFH(k.hora)}</div>`+
+  ks.map(x=>`<hr><div>${x.sector==='barra'?'BARRA':'COCINA'}</div>`+x.items.map(i=>`<div class="big">${i.cant} x ${esc(i.nombre)}</div>${i.nota?`<div>  &gt; ${esc(i.nota)}</div>`:''}`).join('')).join('')}
+const tkPrueba=()=>tkHead('PRUEBA DE IMPRESIÓN')+`<div>${tkFH(Date.now())}</div><hr>${tkR('Papel',papelImp()+' mm')}${tkR('Este texto','tiene que entrar')}<div class="big">Si se lee bien, la impresora está lista.</div><hr><div class="c">Brigada</div>`;
+const IMPGUIAS=[
+ ['USB, conectada a una compu','<ol><li>Instalá el programa (driver) de la impresora. Viene en el CD o se baja de la web de la marca (Epson, Xprinter, 3nStar, Gadnic, Hasar…).</li><li>En Windows, andá a <b>Configuración → Impresoras</b> y sacá una página de prueba desde ahí.</li><li>En Brigada tocá <b>Imprimir prueba</b>. En la ventana de impresión elegí la impresora, el papel (80 o 58 mm), márgenes <b>Ninguno</b> y destildá <b>Encabezados y pies de página</b>. Chrome se acuerda para la próxima.</li></ol>'],
+ ['Wi-Fi o cable de red','<ol><li>Conectala al router con el cable de red, o a tu Wi-Fi si el modelo lo permite.</li><li>Apagala, mantené apretado el botón <b>FEED</b> y prendela: sale una hoja con su dirección IP (por ejemplo 192.168.1.100).</li><li>En la compu instalá el driver y agregala como impresora de red con esa IP.</li><li>Seguí igual que con USB: <b>Imprimir prueba</b> y elegí papel y márgenes.</li></ol>'],
+ ['Tablet o celular Android','<ol><li>Bajá de Play Store la app de la marca o <b>RawBT</b> (sirve para casi todas las térmicas).</li><li>Conectá la impresora por Bluetooth o USB desde esa app y activá su servicio de impresión.</li><li>Abrí Brigada en Chrome, tocá <b>Imprimir prueba</b> y elegí esa impresora.</li></ol><p class="sm mut" style="margin:0">En iPhone o iPad solo funcionan las impresoras compatibles con AirPrint.</p>'],
+ ['Que imprima sin preguntar (compu con Windows)','<ol><li>Poné la impresora de tickets como <b>predeterminada</b> en Windows.</li><li>Hacé un acceso directo de Chrome en el escritorio. Clic derecho → <b>Propiedades</b> → en <b>Destino</b> agregá al final, después de un espacio: <code>--kiosk-printing</code></li><li>Cerrá Chrome del todo y abrí Brigada con ese acceso directo.</li><li>Activá acá <b>Imprimir solo</b>. Las comandas salen apenas llegan, sin ventana.</li></ol><p class="sm mut" style="margin:0">Si tenés una impresora en cocina y otra en barra, lo más simple es una compu o tablet para cada una, cada una con lo suyo tildado.</p>']
+];
+const FIS0={modo:'electronica',cuit:'',razon:'',iva:'mono',pv:'',dom:'',iibb:'',inicio:''};
+const FIS=()=>Object.assign({},FIS0,(S.cfg||{}).fiscal||{});
+function V_impresoras(){
+  const c=IMP(),g=isG(),F=FIS(),chk=(k,t,sub)=>`<label class="chk" style="align-items:flex-start"><input type="checkbox" data-ch="imp" data-id="${k}"${c[k]?' checked':''}><span>${t}${sub?`<br><span class="sm mut">${sub}</span>`:''}</span></label>`;
+  return `<div class="head"><div class="sp"><h1>Impresoras</h1><p class="mut" style="margin:6px 0 0">Qué imprime cada compu o tablet del local, cómo conectar la impresora${g?' y los datos para facturar':''}.</p></div></div>
+  <div class="grid g2" style="align-items:start">
+  <div class="card grid"><div><h3>Esta compu o tablet</h3><p class="sm mut" style="margin:4px 0 0">Se guarda solo en este dispositivo. Configuralo en cada uno que tenga una impresora conectada.</p></div>
+   <fieldset class="pagos"><legend>Qué imprime</legend>
+    ${chk('cocina','Comandas de cocina')}${chk('barra','Comandas de barra')}
+    ${c.cocina&&c.barra?chk('juntar','Cocina y barra en una sola comanda','Para cuando hay una sola impresora para todo.'):''}
+    ${chk('tickets','Precuentas y comprobantes de pago')}${esComp()?chk('pedidos','Pedidos online','Ticket con la dirección y el cobro, para el repartidor.'):''}</fieldset>
+   <div class="fr"><label>Papel<select data-ch="impv" data-id="papel"><option value="80"${papelImp()===80?' selected':''}>80 mm (el más común)</option><option value="58"${papelImp()===58?' selected':''}>58 mm</option></select></label>
+    <label>Copias de cada comanda<select data-ch="impv" data-id="copias">${[1,2,3].map(n=>`<option${+c.copias===n?' selected':''}>${n}</option>`).join('')}</select></label></div>
+   <label class="chk" style="align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--pan)"><input type="checkbox" data-ch="imp" data-id="auto"${c.auto?' checked':''}><span><b>Imprimir solo</b><br><span class="sm mut">Cada comanda nueva sale apenas llega, sin tocar nada. Dejá Brigada abierto en este dispositivo. Para que no aparezca la ventana de impresión, mirá "Que imprima sin preguntar".</span></span></label>
+   <div class="row"><button class="btn red" data-a="imptest">Imprimir prueba</button></div></div>
+  <div class="card grid"><h3>Cómo conectar la impresora</h3><p class="sm mut" style="margin:-6px 0 0">Sirve cualquier impresora térmica de tickets. Elegí cómo la tenés conectada.</p>
+   ${IMPGUIAS.map(([t,h],k)=>`<details class="guia"${k===0?' open':''}><summary>${t}</summary><div>${h}</div></details>`).join('')}</div>
+  </div>
+  ${g?`<div class="card grid" style="margin-top:16px"><div><h3>Dónde va cada cosa</h3><p class="sm mut" style="margin:4px 0 0">Cada categoría de la carta va a cocina o a barra. Las comandas salen en la impresora que tenga tildado ese sector.</p></div>
+   <div class="hgrid">${SAL.cats.map(ca=>`<label>${esc(ca.nombre)}<select data-ch="csec" data-id="${esc(ca.id)}"><option value="cocina"${ca.sector!=='barra'?' selected':''}>Cocina</option><option value="barra"${ca.sector==='barra'?' selected':''}>Barra</option></select></label>`).join('')}</div></div>
+  <form class="card grid" data-f="fiscal" style="margin-top:16px;max-width:860px"><div class="row"><h3 class="sp">Facturación</h3><span class="badge pend">Próximamente</span></div>
+   <p style="margin:0">Vas a poder elegir qué cuentas facturar al momento de cobrar: factura B a consumidor final, o A si el cliente te da su CUIT. Las demás siguen saliendo con el comprobante común. Dejá los datos cargados y te avisamos cuando esté activo.</p>
+   <fieldset class="pagos"><legend>Cómo vas a facturar</legend>
+    <label class="chk"><input type="radio" name="modo" value="electronica"${F.modo==='electronica'?' checked':''}> Factura electrónica de ARCA <span class="sm mut">· no necesitás comprar nada, sale en tu impresora de tickets</span></label>
+    <label class="chk"><input type="radio" name="modo" value="controlador"${F.modo==='controlador'?' checked':''}> Controlador fiscal <span class="sm mut">· si ya tenés una impresora fiscal homologada</span></label></fieldset>
+   <div class="fr"><label>CUIT<input name="cuit" value="${esc(F.cuit)}" maxlength="13" inputmode="numeric" placeholder="20-12345678-9"></label><label>Razón social<input name="razon" value="${esc(F.razon)}" maxlength="80"></label></div>
+   <div class="fr"><label>Condición frente al IVA<select name="iva"><option value="mono"${F.iva==='mono'?' selected':''}>Monotributo</option><option value="ri"${F.iva==='ri'?' selected':''}>Responsable inscripto</option><option value="exento"${F.iva==='exento'?' selected':''}>Exento</option></select></label><label>Punto de venta<input name="pv" value="${esc(F.pv)}" maxlength="5" inputmode="numeric" placeholder="Ej.: 3"></label><label>Ingresos Brutos<input name="iibb" value="${esc(F.iibb)}" maxlength="20"></label></div>
+   <div class="fr"><label>Domicilio comercial<input name="dom" value="${esc(F.dom)}" maxlength="100"></label><label>Inicio de actividades<input name="inicio" type="date" value="${esc(F.inicio)}"></label></div>
+   <p class="note" style="margin:0">El punto de venta lo creás en la web de ARCA (Administración de puntos de venta y domicilios), del tipo "Web services". Si no sabés cuál usar, consultalo con tu contador.</p>
+   <div><button class="btn red">Guardar datos</button></div></form>`:''}`;
+}
+const ACT_IMP={imptest:()=>imprimir(tkPrueba())};
+const FORM_IMP={fiscal:async d=>{const F={};['modo','cuit','razon','iva','pv','dom','iibb','inicio'].forEach(k=>F[k]=String(d.get(k)||'').trim());const c={...S.cfg,fiscal:F};await q(sb.from('locales').update({cfg:c}).eq('id',L.id),'Datos de facturación guardados');S.cfg=c;L.cfg=c}};
+function impChange(t){
+  if(t.dataset.ch==='imp'){setIMP({[t.dataset.id]:t.checked});toast(t.checked?'Activado en este dispositivo':'Desactivado en este dispositivo');if(['cocina','barra'].includes(t.dataset.id))render();return true}
+  if(t.dataset.ch==='impv'){setIMP({[t.dataset.id]:+t.value});toast('Guardado en este dispositivo');return true}
+  return false;
+}
+
+const VIEWS={impresoras:V_impresoras,pedidos:V_pedidos,salon:V_salon,mesa:V_mesa,cocina:V_cocina,carta:V_carta,arqueo:V_arqueo,historial:V_historial,admin:()=>'',fichar:V_fichar,fichaje:V_fichaje,resumen:V_resumen,caja:V_caja,equipo:V_equipo,horarios:V_horarios,sueldos:V_sueldos,mensajes:V_mensajes,socios:V_socios,ajustes:V_ajustes,semana:V_semana,inbox:V_inbox,pagos:V_pagos,datos:V_datos};
 function render(){
   const root=$('#root');
   if(screen==='cliente'){root.innerHTML=V_cliente();$('#modal').classList.add('clim');return}
@@ -1510,6 +1590,7 @@ const ACT={
   admin:id=>openAdmin(id||'onb'),
   admback:()=>{screen='app';if(view==='admin')view='';render()},
   admreload:()=>openAdmin(),
+  tramok:async(id,t)=>{await q(sb.rpc('admin_tramite_atendido',{p_id:id,p_ok:!!t.dataset.ok}),t.dataset.ok?'Marcado como respondido':'Marcado sin responder');const x=(TRAM||[]).find(r=>r.id===id);if(x)x.atendido=!!t.dataset.ok;render()},
   afechas:id=>openFechas(id),
   plan:async id=>{const pl=id==='base'?'base':'completa';if(planDe(L)===pl)return;await q(sb.rpc('cambiar_plan',{p_local:L.id,p_plan:pl}),'Listo: ahora estás en el plan '+PLANES[pl].n);L.plan=pl;const m=mems.find(x=>x.local_id===L.id);if(m&&m.locales)m.locales.plan=pl;render()},
   apago:(id,t)=>twoStep(t,async()=>{const d=await q(sb.rpc('admin_registrar_pago',{p_local:id,p_meses:1}));toast('Pago registrado: pagado hasta el '+fLabel(d));openAdmin()}),
@@ -1577,16 +1658,16 @@ const FORM={
     else{row.local_id=L.id;const r=await q(sb.from('miembros').insert(row).select().single(),'Agregado. Mandale el link de la app para que cree su cuenta.');S.users.push(normU(r));S.users.sort((a,b)=>a.nombre.localeCompare(b.nombre))}
     close();render()}
 };
-Object.assign(ACT,ACT_SALON,ACT_QR,ACT_CLI,ACT_PEDCLI,ACT_PED,ACT_PANT,{
+Object.assign(ACT,ACT_SALON,ACT_QR,ACT_CLI,ACT_PEDCLI,ACT_PED,ACT_PANT,ACT_IMP,{
   optc:(id,t)=>{const f=$('#sheet form');if(!f)return;f.dataset.n=Math.max(1,Math.min(20,+f.dataset.n+ +t.dataset.d));f.optUpd()},
   popts:id=>openOptsEdit(id)});
-Object.assign(FORM,FORM_SALON,FORM_CLI,FORM_PEDCLI,FORM_PED,FORM_PANT,{
+Object.assign(FORM,FORM_SALON,FORM_CLI,FORM_PEDCLI,FORM_PED,FORM_PANT,FORM_IMP,{
   optadd:(d,f)=>{const r=optSel(f,OPTP),cb=OPTCB;OPTCB=null;$('#modal').hidden=true;if(cb)cb(r.ops,r.extra,+f.dataset.n||1)},
   optedit:async(d,f)=>{const opts=[0,1,2].map(k=>({nombre:String(d.get('n'+k)).trim().slice(0,30),tipo:d.get('t'+k)==='uno'?'uno':'varios',items:optParse(d.get('o'+k))})).filter(g=>g.nombre&&g.items.length);await q(sb.from('carta_prods').update({opts}).eq('id',f.dataset.id),opts.length?'Opciones guardadas':'Sin opciones');$('#modal').hidden=true;await loadSalon();render()}});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t){e.preventDefault();const f=ACT[t.dataset.a];if(f)Promise.resolve(f(t.dataset.id,t)).catch(()=>{})}else if(e.target.id==='modal')close()});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,fn=FORM[f.dataset.f];if(!fn)return;const b=f.querySelector('button:not([type=button])');if(b){if(b.disabled)return;b.disabled=true}
   try{await fn(new FormData(f),f)}catch(err){}finally{if(b&&b.isConnected)b.disabled=false}});
-document.addEventListener('change',async e=>{const t=e.target;
+document.addEventListener('change',async e=>{const t=e.target;if(impChange(t))return;
   if(['pnom','pprecio','pdisp','csec'].includes(t.dataset.ch)){try{await changeSalon(t)}catch(err){}return}
   if(['pdesc','pfoto','elogo','eportada','qrauto','ecolor','efondo','efuente','ebien','ealias','egoogle'].includes(t.dataset.ch)){try{await changeQR(t)}catch(err){}return}
   if(t.name==='plan'&&t.closest('.planes')){t.closest('.planes').querySelectorAll('.plancard').forEach(c=>c.classList.toggle('on',c.contains(t)));return}
