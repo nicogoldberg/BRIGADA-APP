@@ -184,7 +184,7 @@ fieldset.pagos{border:0;padding:0;margin:0;display:grid;gap:10px}fieldset.pagos 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script>
 {
-const APP_VERSION='2026-12-10-2';
+const APP_VERSION='2026-12-10-3';
 const SB_URL='https://czfgsgcoeilxabpkqetz.supabase.co';
 const SB_KEY='sb_publishable_X5U5EhMlTKmgzGgEHkd1qg_xLPe6aez';
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
@@ -569,7 +569,7 @@ function V_ajustes(){
   const c=S.cfg;
   return `<div class="head"><div class="sp"><h1>Ajustes</h1><p class="mut" style="margin:6px 0 0">Datos del local y alícuotas para los cálculos.</p></div></div>
   <div class="grid" style="max-width:760px">
-  ${(()=>{const st=estadoSus(L);return `<div class="card grid"><h3>Tu suscripción</h3><p style="margin:0">${{activo:'<span class="badge ok">Activa</span> Pagada hasta el '+esc(fLabel(st.hasta))+'.',prueba:'<span class="badge neu">Prueba gratis</span> Hasta el '+esc(fLabel(st.hasta))+'.',gracia:'<span class="badge pend">Vencida</span> Desde el '+esc(fLabel(st.hasta))+'.',vencido:'<span class="badge pend">Pausada</span>'}[st.e]} Precio: ${precioTxt()}.</p><div class="row">${payButtons()}</div>${isS()?`<h3 style="margin-top:8px">Tu plan</h3>${planCards(planDe(L),'planaj')}<p class="note" style="margin:0">Podés cambiar de plan cuando quieras. El precio nuevo se aplica desde el próximo pago.</p>`:''}</div>`})()}
+  ${(()=>{const st=estadoSus(L);return `<div class="card grid"><h3>Tu suscripción</h3><p style="margin:0">${{activo:'<span class="badge ok">Activa</span> Pagada hasta el '+esc(fLabel(st.hasta))+'.',prueba:'<span class="badge neu">Prueba gratis</span> Hasta el '+esc(fLabel(st.hasta))+'.',gracia:'<span class="badge pend">Vencida</span> Desde el '+esc(fLabel(st.hasta))+'.',vencido:'<span class="badge pend">Pausada</span>'}[st.e]} Precio: ${precioTxt()}.</p><div class="row">${payButtons()}</div>${isS()?`<h3 style="margin-top:8px">Tu plan</h3>${planCards(planDe(L),'planaj')}<p class="note" style="margin:0">Podés cambiar de plan cuando quieras. El precio nuevo se aplica desde el próximo pago.</p>`:''}${isS()?'<div class="row" style="border-top:1px solid var(--line);padding-top:12px;gap:16px"><a class="btn link s" style="padding:0" href="/legales.html#baja" target="_blank" rel="noopener">Dar de baja la suscripción</a><a class="btn link s" style="padding:0" href="/legales.html#arrepentimiento" target="_blank" rel="noopener">Me arrepentí de la compra</a><a class="btn link s" style="padding:0" href="/legales.html#terminos" target="_blank" rel="noopener">Términos</a></div>':''}</div>`})()}
   <form class="card grid" data-f="cfg">
    <div class="fr"><label>Nombre del local<input name="nombre" value="${esc(L.nombre)}" required maxlength="80"></label><label>Condición fiscal<select name="regimen"><option value="RI"${c.regimen==='RI'?' selected':''}>Responsable inscripto</option><option value="MONO"${c.regimen==='MONO'?' selected':''}>Monotributo</option></select></label></div>
    <div class="fr"><label>IVA %<input type="number" step="0.1" name="iva" value="${c.iva}"></label><label>Ingresos Brutos %<input type="number" step="0.01" name="iibb" value="${c.iibb}"></label><label>Cuota monotributo (mensual)<input type="number" name="mono" value="${c.mono}"></label></div>
