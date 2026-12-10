@@ -153,6 +153,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .resena{margin-bottom:14px;border:2px solid #f4b400}.resena .btn{display:flex;width:100%;min-height:48px;align-items:center;justify-content:center;text-decoration:none}.stars{display:inline-flex;gap:2px}
 .ptipo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.ptipo button{border:2px solid var(--line);background:var(--pan);color:var(--ink);border-radius:14px;padding:12px 14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;font:inherit;min-height:56px}.ptipo button span{font-size:13px;color:var(--mut)}.ptipo button.on{border-color:var(--red);background:var(--bg)}
 .psteps{display:flex;gap:6px}.pst{flex:1;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mut);text-align:center}.pst i{display:block;height:6px;border-radius:3px;background:var(--line)}.pst.on i{background:var(--red)}.pst.now span{color:var(--ink);font-weight:700}
+.astep{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line)}.astep:first-child{border-top:0}
+.anum{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--mut)}
+.astep.anow .anum{border-color:var(--red);color:var(--red)}.astep.aok .anum{background:var(--teal);border-color:var(--teal);color:#fff}.astep.aok b{color:var(--mut)}
+.abody{margin-top:2px}
 .tkpg{break-after:page;page-break-after:always;height:10mm;border-bottom:2px dashed #000;margin-bottom:6mm}
 details.guia{border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--card,#fff)}details.guia summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px;display:flex;align-items:center}details.guia[open] summary{border-bottom:1px solid var(--line)}details.guia ol{margin:10px 0;padding-left:20px;display:grid;gap:6px}details.guia code{background:var(--pan);padding:1px 6px;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
 .factx{display:flex;gap:10px;align-items:center;padding:10px 14px;border:1px dashed var(--line);border-radius:12px;color:var(--mut,#6b6158)}
@@ -180,7 +184,7 @@ fieldset.pagos{border:0;padding:0;margin:0;display:grid;gap:10px}fieldset.pagos 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script>
 {
-const APP_VERSION='2026-12-10-1';
+const APP_VERSION='2026-12-10-2';
 const SB_URL='https://czfgsgcoeilxabpkqetz.supabase.co';
 const SB_KEY='sb_publishable_X5U5EhMlTKmgzGgEHkd1qg_xLPe6aez';
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
@@ -789,13 +793,14 @@ async function loadSalon(){
   if(puedeCaja()){const[c1,c2]=await Promise.all([sb.from('cajas').select('*').eq('local_id',lid).is('cerrada_en',null).maybeSingle(),sb.from('cajas').select('*').eq('local_id',lid).not('cerrada_en','is',null).order('cerrada_en',{ascending:false}).limit(15)]);
     caja=c1.data||null;cierres=c2.data||[];
     if(caja){const r=await sb.from('cobros').select('*').eq('local_id',lid).gte('creado_en',caja.abierta_en).order('creado_en');cobros=r.data||[]}}
-  SAL={ok:true,falta:false,
+  let facturas=[];if(puedeCob()){const m0=ymd(new Date()).slice(0,7)+'-01';const[rf]=await Promise.all([sb.from('facturas').select('*').eq('local_id',lid).gte('fecha',m0).order('creado_en',{ascending:false}),loadArca()]);facturas=rf.error?[]:(rf.data||[]).map(f=>({...f,total:+f.total,neto:+f.neto,iva:+f.iva}))}
+  SAL={ok:true,falta:false,facturas,
     zonas:(R[0].data||[]).map(z=>({id:z.id,nombre:z.nombre})),
     mesas:(R[1].data||[]).map(m=>({id:m.id,nombre:m.nombre,zona:m.zona_id,f:m.forma,x:+m.x,y:+m.y,qr:m.qr_token||''})),
     cats:(R[2].data||[]).map(c=>({id:c.id,nombre:c.nombre,sector:c.sector})),
     prods:(R[3].data||[]).map(p=>({id:p.id,cat:p.cat_id,nombre:p.nombre,precio:+p.precio,disp:p.disp,desc:p.descr||'',foto:p.foto||'',opts:Array.isArray(p.opts)?p.opts:[]})),
     ordenes:os.map(o=>({id:o.id,mesa:o.mesa_id,personas:o.personas,mozo:o.mozo_id,abierta:o.abierta_en,estado:o.estado,aviso:o.aviso||null,pago_metodo:o.pago_metodo||null,qr:!!o.qr,items:its.filter(i=>i.orden_id===o.id).map(i=>({id:i.id,p:i.prod_id,nombre:i.nombre,precio:+i.precio,cant:i.cant,nota:i.nota||'',st:i.st,sector:i.sector,env:i.enviado_en,listo_en:i.listo_en,quien:i.quien||'',ops:i.ops||[],extra:+i.extra||0}))})),
-    caja,cierres,cobros};
+    caja,cierres,cobros,facturas};
   if(!SAL.zonas.some(z=>z.id===zonaSel))zonaSel=SAL.zonas[0]?SAL.zonas[0].id:null;
   if(!SAL.cats.some(c=>c.id===catSel))catSel=SAL.cats[0]?SAL.cats[0].id:null;
   await loadPedidos();
@@ -898,7 +903,7 @@ function V_arqueo(){
   <div class="result" style="margin-bottom:16px"><div><span>Efectivo que tendría que haber</span><b>${fmt(esp)}</b></div><div class="sm">Inicial ${fmt(c.inicial)} + efectivo cobrado ${fmt(ef)}</div></div>
   <div class="kpis" style="margin-bottom:16px"><div class="card kpi"><span class="mut sm">Efectivo</span><b class="pos">${fmt(ef)}</b></div><div class="card kpi"><span class="mut sm">Tarjetas</span><b class="pos">${fmt(ta)}</b></div><div class="card kpi"><span class="mut sm">QR / transferencia</span><b class="pos">${fmt(qr)}</b></div><div class="card kpi"><span class="mut sm">Total cobrado</span><b class="pos">${fmt(ef+ta+qr)}</b></div></div>
   <div class="grid g2" style="align-items:start">
-   <div class="card"><h3>Cobros del turno</h3>${cs.slice().reverse().map(x=>`<div class="li"><span>Mesa ${esc(x.mesa||'')} · <span class="mut">${hm(x.creado_en)}${x.mozo?' · '+esc(x.mozo):''}</span>${+x.descuento?`<br><span class="sm mut">Descuento ${+x.descuento}%</span>`:''}</span><span class="row" style="flex-wrap:nowrap;gap:8px"><b>${fmt(x.total)}</b><button class="btn link s" data-a="tkcob" data-id="${esc(x.id)}">Ticket</button></span></div>`).join('')||'<p class="mut">Todavía no se cobró ninguna mesa en este turno.</p>'}</div>
+   <div class="card"><h3>Cobros del turno</h3>${cs.slice().reverse().map(x=>`<div class="li"><span>Mesa ${esc(x.mesa||'')} · <span class="mut">${hm(x.creado_en)}${x.mozo?' · '+esc(x.mozo):''}</span>${+x.descuento?`<br><span class="sm mut">Descuento ${+x.descuento}%</span>`:''}</span><span class="row" style="flex-wrap:nowrap;gap:8px"><b>${fmt(x.total)}</b><button class="btn link s" data-a="tkcob" data-id="${esc(x.id)}">Ticket</button>${facVigente(x.id)?`<button class="btn link s" data-a="factk" data-id="${esc(facVigente(x.id).id)}">Factura</button>`:arcaOK()?`<button class="btn link s" data-a="cobfac" data-id="${esc(x.id)}">Facturar</button>`:''}</span></div>`).join('')||'<p class="mut">Todavía no se cobró ninguna mesa en este turno.</p>'}</div>
    <form class="card grid" data-f="ccerrar"><h3>Cerrar caja</h3><label>Efectivo contado<input type="number" name="contado" min="0" required inputmode="numeric" placeholder="${Math.round(esp)}"></label><p class="note" style="margin:0">Contá los billetes de la caja y escribí el total. La diferencia queda registrada.</p><div><button class="btn red">Cerrar caja</button></div></form>
   </div>${histHtml}`;
 }
@@ -933,9 +938,9 @@ function openCobro(){
    <div class="row" style="gap:8px"><span class="sm mut">Todo con:</span><button type="button" class="btn ghost s" data-a="cfill" data-id="efectivo">Efectivo</button><button type="button" class="btn ghost s" data-a="cfill" data-id="tarjeta">Tarjeta</button><button type="button" class="btn ghost s" data-a="cfill" data-id="qr">QR</button></div>
    <div class="fr"><label>Efectivo<input type="number" name="efectivo" min="0" value="${tot}" inputmode="numeric"></label><label>Tarjeta<input type="number" name="tarjeta" min="0" value="0" inputmode="numeric"></label><label>QR / transferencia<input type="number" name="qr" min="0" value="0" inputmode="numeric"></label></div>
    <p id="cres" style="margin:0;font-weight:600"></p>
-   ${isG()||MOZO_P.includes(me.puesto)?`<div class="factx"><input type="checkbox" disabled aria-label="Facturar esta cuenta" style="width:22px;height:22px;flex:none;min-height:0"><span class="sp"><b>Facturar esta cuenta</b><br><span class="sm">Factura A o B, impresa en el ticket.</span></span><span class="badge pend">Próximamente</span></div>`:''}
+   ${factBox()}
    <div><button class="btn red">Confirmar cobro</button></div></form>`;
-  $('#modal').hidden=false;
+  $('#modal').hidden=false;factWire($('#sheet form'));
   const f=$('#sheet form'),upd=()=>{const t=cobroTot(f),pa=(+f.efectivo.value||0)+(+f.tarjeta.value||0)+(+f.qr.value||0),pp=t/Math.max(1,+f.partes.value||1);
     $('#ctot').textContent=fmt(t);$('#cpp').textContent=(+f.partes.value>1)?'Entre '+f.partes.value+': '+fmt(pp)+' cada uno':'';
     const r=$('#cres');if(pa<t){r.textContent='Faltan '+fmt(t-pa);r.style.color='var(--neg)'}else if(pa>t){r.textContent='Vuelto: '+fmt(pa-t);r.style.color='var(--pos)'}else{r.textContent='Completo';r.style.color='var(--pos)'}};
@@ -1036,8 +1041,11 @@ const FORM_SALON={
   mpers:async d=>{const o=ordenDe(mesaSel);if(!o)return;await sx(sb.from('ordenes').update({personas:Math.max(1,+d.get('personas')||1)}).eq('id',o.id));close()},
   cobro:async(d,f)=>{const t=cobroTot(f),ta=+d.get('tarjeta')||0,qr=+d.get('qr')||0,ef=+d.get('efectivo')||0;
     if(ta+qr>t)return toast('Tarjeta y QR suman más que el total');if(ef+ta+qr<t)return toast('Falta cobrar '+fmt(t-ef-ta-qr));
+    const rec=d.get('facturar')?recDe(d):null;if(rec&&rec.err)return toast(rec.err);
     const c=await q(sb.rpc('cobrar_orden',{p_orden:f.dataset.id,p_descuento:+d.get('desc')||0,p_efectivo:ef,p_tarjeta:ta,p_qr:qr}));
-    await loadSalon();await reloadVentas();view='salon';render();toast('Cobrado '+fmt(c.total)+(+c.vuelto?' · vuelto '+fmt(c.vuelto):''));openTicket(tkCobro(c),'Comprobante · Mesa '+(c.mesa||''));if(IMP().auto&&IMP().tickets)setTimeout(()=>imprimir(tkCobro(c)),150)},
+    await loadSalon();await reloadVentas();view='salon';render();toast('Cobrado '+fmt(c.total)+(+c.vuelto?' · vuelto '+fmt(c.vuelto):''));
+    if(rec){const fa=await facturarCobro(c.id,rec);if(fa)return}
+    openTicket(tkCobro(c),'Comprobante · Mesa '+(c.mesa||''));if(IMP().auto&&IMP().tickets)setTimeout(()=>imprimir(tkCobro(c)),150)},
   cabrir:async d=>{await q(sb.rpc('abrir_caja',{p_local:L.id,p_inicial:+d.get('inicial')||0}),'Caja abierta');await loadSalon();render()},
   ccerrar:async d=>{const c=await q(sb.rpc('cerrar_caja',{p_local:L.id,p_contado:+d.get('contado')||0}));await loadSalon();render();const df=+c.dif;toast(df===0?'Caja cerrada: justa':df>0?'Caja cerrada: sobran '+fmt(df):'Caja cerrada: faltan '+fmt(-df))},
   padd:async(d,f)=>{await sx(sb.from('carta_prods').insert({local_id:L.id,cat_id:d.get('cat'),nombre:String(d.get('nombre')).trim(),precio:Math.max(0,+d.get('precio')||0),orden:SAL.prods.length}),'Producto agregado');const nf=document.querySelector('form[data-f=padd] input[name=nombre]');if(nf)nf.focus()},
@@ -1515,22 +1523,136 @@ function V_impresoras(){
   </div>
   ${g?`<div class="card grid" style="margin-top:16px"><div><h3>Dónde va cada cosa</h3><p class="sm mut" style="margin:4px 0 0">Cada categoría de la carta va a cocina o a barra. Las comandas salen en la impresora que tenga tildado ese sector.</p></div>
    <div class="hgrid">${SAL.cats.map(ca=>`<label>${esc(ca.nombre)}<select data-ch="csec" data-id="${esc(ca.id)}"><option value="cocina"${ca.sector!=='barra'?' selected':''}>Cocina</option><option value="barra"${ca.sector==='barra'?' selected':''}>Barra</option></select></label>`).join('')}</div></div>
-  <form class="card grid" data-f="fiscal" style="margin-top:16px;max-width:860px"><div class="row"><h3 class="sp">Facturación</h3><span class="badge pend">Próximamente</span></div>
-   <p style="margin:0">Vas a poder elegir qué cuentas facturar al momento de cobrar: factura B a consumidor final, o A si el cliente te da su CUIT. Las demás siguen saliendo con el comprobante común. Dejá los datos cargados y te avisamos cuando esté activo.</p>
+  <form class="card grid" data-f="fiscal" style="margin-top:16px;max-width:860px"><div class="row"><h3 class="sp">Facturación electrónica</h3>${arcaOK()?`<span class="badge ok">Conectada con ARCA${ARCA.ambiente==='homo'?' · prueba':''}</span>`:'<span class="badge neu">Sin conectar</span>'}</div>
+   <p style="margin:0">Elegís qué cuentas facturar al cobrar: ${F.iva==='ri'?'factura B a consumidor final, o A si el cliente te da su CUIT':'factura C'}. Las demás siguen saliendo con el comprobante común. La factura sale en tu impresora de tickets, con el CAE y el QR de ARCA.</p>
    <fieldset class="pagos"><legend>Cómo vas a facturar</legend>
     <label class="chk"><input type="radio" name="modo" value="electronica"${F.modo==='electronica'?' checked':''}> Factura electrónica de ARCA <span class="sm mut">· no necesitás comprar nada, sale en tu impresora de tickets</span></label>
     <label class="chk"><input type="radio" name="modo" value="controlador"${F.modo==='controlador'?' checked':''}> Controlador fiscal <span class="sm mut">· si ya tenés una impresora fiscal homologada</span></label></fieldset>
    <div class="fr"><label>CUIT<input name="cuit" value="${esc(F.cuit)}" maxlength="13" inputmode="numeric" placeholder="20-12345678-9"></label><label>Razón social<input name="razon" value="${esc(F.razon)}" maxlength="80"></label></div>
    <div class="fr"><label>Condición frente al IVA<select name="iva"><option value="mono"${F.iva==='mono'?' selected':''}>Monotributo</option><option value="ri"${F.iva==='ri'?' selected':''}>Responsable inscripto</option><option value="exento"${F.iva==='exento'?' selected':''}>Exento</option></select></label><label>Punto de venta<input name="pv" value="${esc(F.pv)}" maxlength="5" inputmode="numeric" placeholder="Ej.: 3"></label><label>Ingresos Brutos<input name="iibb" value="${esc(F.iibb)}" maxlength="20"></label></div>
    <div class="fr"><label>Domicilio comercial<input name="dom" value="${esc(F.dom)}" maxlength="100"></label><label>Inicio de actividades<input name="inicio" type="date" value="${esc(F.inicio)}"></label></div>
-   <p class="note" style="margin:0">El punto de venta lo creás en la web de ARCA (Administración de puntos de venta y domicilios), del tipo "Web services". Si no sabés cuál usar, consultalo con tu contador.</p>
-   <div><button class="btn red">Guardar datos</button></div></form>`:''}`;
+   <div><button class="btn red">Guardar datos</button></div></form>
+  <div class="card" id="arca" style="margin-top:16px;max-width:860px"><h3>Conectar con ARCA</h3><p class="sm mut" style="margin:4px 0 6px">Se hace una sola vez y tarda unos 10 minutos. Necesitás tu clave fiscal nivel 3, o pedíselo a tu contador.</p>${V_arca()}</div>
+  ${(SAL.facturas||[]).length||arcaOK()?V_facturas():''}`:''}`;
 }
 const ACT_IMP={imptest:()=>imprimir(tkPrueba())};
-const FORM_IMP={fiscal:async d=>{const F={};['modo','cuit','razon','iva','pv','dom','iibb','inicio'].forEach(k=>F[k]=String(d.get(k)||'').trim());const c={...S.cfg,fiscal:F};await q(sb.from('locales').update({cfg:c}).eq('id',L.id),'Datos de facturación guardados');S.cfg=c;L.cfg=c}};
+const FORM_IMP={fiscal:async d=>{const F={};['modo','cuit','razon','iva','pv','dom','iibb','inicio'].forEach(k=>F[k]=String(d.get(k)||'').trim());const c={...S.cfg,fiscal:{...((S.cfg||{}).fiscal||{}),...F}};await q(sb.from('locales').update({cfg:c}).eq('id',L.id),'Datos de facturación guardados');S.cfg=c;L.cfg=c;render()}};
 function impChange(t){
   if(t.dataset.ch==='imp'){setIMP({[t.dataset.id]:t.checked});toast(t.checked?'Activado en este dispositivo':'Desactivado en este dispositivo');if(['cocina','barra'].includes(t.dataset.id))render();return true}
   if(t.dataset.ch==='impv'){setIMP({[t.dataset.id]:+t.value});toast('Guardado en este dispositivo');return true}
+  return false;
+}
+
+/* ---------- Facturación electrónica con ARCA ---------- */
+const FORGE_LIB='https://cdnjs.cloudflare.com/ajax/libs/forge/1.3.1/forge.min.js';
+let ARCA=null,CSR_TXT='';
+const arcaOK=()=>!!(ARCA&&ARCA.conectado);
+async function loadArca(){if(!L||!puedeCob()){ARCA=null;return}try{const{data,error}=await sb.rpc('arca_estado',{p_local:L.id});ARCA=error?null:data}catch(e){ARCA=null}}
+const fmtCuit=c=>{const d=String(c||'').replace(/\D/g,'');return d.length===11?d.slice(0,2)+'-'+d.slice(2,10)+'-'+d.slice(10):d};
+const cuitOK=c=>{const d=String(c||'').replace(/\D/g,'');if(d.length!==11)return false;const m=[5,4,3,2,7,6,5,4,3,2];let s=0;for(let i=0;i<10;i++)s+=+d[i]*m[i];let v=11-s%11;v=v===11?0:v===10?9:v;return v===+d[10]};
+const padN=(n,l)=>String(n).padStart(l,'0');
+const nroFac=f=>padN(f.pv,5)+'-'+padN(f.nro,8);
+const facNom=f=>(f.nc?'Nota de crédito ':'Factura ')+f.letra;
+const fDMY=d=>String(d||'').slice(0,10).split('-').reverse().join('/');
+const IVA_T={mono:'Responsable Monotributo',ri:'IVA Responsable Inscripto',exento:'IVA Exento'};
+const facsDe=cobId=>(SAL.facturas||[]).filter(x=>x.cobro_id===cobId&&!x.nc);
+const facVigente=cobId=>facsDe(cobId).find(f=>!(SAL.facturas||[]).some(n=>n.nc&&n.ref===f.id));
+const arcaQR=f=>{const F=FIS(),j={ver:1,fecha:String(f.fecha).slice(0,10),cuit:+String(F.cuit).replace(/\D/g,''),ptoVta:+f.pv,tipoCmp:+f.cbte_tipo,nroCmp:+f.nro,importe:+f.total,moneda:'PES',ctz:1,tipoDocRec:f.rec.tipo==='cuit'?80:f.rec.tipo==='dni'?96:99,nroDocRec:+String(f.rec.nro||0).replace(/\D/g,'')||0,tipoCodAut:'E',codAut:+f.cae};
+  return 'https://www.afip.gob.ar/fe/qr/?p='+btoa(unescape(encodeURIComponent(JSON.stringify(j))))};
+function tkFactura(f){
+  const F=FIS(),its=f.items||[],sub=sum(its.map(i=>i.p*i.c)),dif=Math.round((+f.total-sub)*100)/100;
+  return `<div class="c big">${esc(F.razon||L.nombre)}</div><div class="c">${esc(L.nombre)}</div><div class="c">${esc(F.dom||'')}</div><div class="c">CUIT ${esc(fmtCuit(F.cuit))} · IIBB ${esc(F.iibb||'-')}</div><div class="c">Inicio de act. ${esc(F.inicio?fDMY(F.inicio):'-')}</div><div class="c">${IVA_T[F.iva]||''}</div><hr>`+
+   `<div class="c big">${f.nc?'NOTA DE CRÉDITO':'FACTURA'} ${f.letra}</div><div class="c">Cód. ${padN(f.cbte_tipo,3)} · N° ${nroFac(f)}</div><div class="c">${fDMY(f.fecha)}</div><hr>`+
+   `<div>${f.rec.tipo==='cuit'?`${esc(f.rec.nombre||'')}<br>CUIT ${esc(fmtCuit(f.rec.nro))}<br>IVA Responsable Inscripto`:f.rec.tipo==='dni'?`Consumidor final · DNI ${esc(f.rec.nro)}`:'Consumidor final'}</div>`+(f.nc&&f.refTxt?`<div>Anula ${esc(f.refTxt)}</div>`:'')+'<hr>'+
+   its.map(i=>tkR(`${i.c} x ${esc(i.n)}`,tkMoney(i.p*i.c))).join('')+(dif<0?tkR('Descuento','- '+tkMoney(-dif)):dif>0?tkR('Envío',tkMoney(dif)):'')+'<hr>'+
+   (f.letra==='A'?tkR('Neto gravado',tkMoney(f.neto))+tkR('IVA 21%',tkMoney(f.iva)):'')+`<div class="big">${tkR('TOTAL',tkMoney(f.total))}</div>`+
+   (f.letra==='B'?tkR('IVA contenido',tkMoney(f.iva)):'')+`<hr><div>CAE ${esc(f.cae)}</div><div>Vto. CAE ${fDMY(f.cae_vto)}</div><div class="tkqr" data-url="${esc(arcaQR(f))}"></div>`+
+   `<div class="c">Comprobante autorizado por ARCA</div>${f.ambiente==='homo'?'<div class="c big">PRUEBA · SIN VALIDEZ FISCAL</div>':''}`;
+}
+function recDe(d){const t=d.get('ftipo');if(t==='cuit'){const n=String(d.get('fcuit')||'').replace(/\D/g,'');if(!cuitOK(n))return{err:'Revisá el CUIT del cliente: no es válido.'};const nm=String(d.get('fnombre')||'').trim();if(!nm)return{err:'Escribí la razón social del cliente.'};return{tipo:'cuit',nro:n,nombre:nm}}
+  const n=String(d.get('fdni')||'').replace(/\D/g,'');return n?{tipo:'dni',nro:n}:{tipo:'cf'}}
+const factBox=()=>{if(!puedeCob())return '';if(!arcaOK())return isG()?`<div class="factx"><span class="sp"><b>Facturar esta cuenta</b><br><span class="sm">Primero conectá Brigada con ARCA en Impresoras → Facturación.</span></span><button type="button" class="btn ghost s" data-a="goarca">Conectar</button></div>`:'';
+  const ri=FIS().iva==='ri';
+  return `<div class="factx" style="flex-direction:column;align-items:stretch;border-style:solid"><label class="chk" style="margin:0"><input type="checkbox" name="facturar" style="width:22px;height:22px;flex:none;min-height:0"> <b>Facturar esta cuenta</b>${ARCA.ambiente==='homo'?' <span class="badge neu">Prueba</span>':''}</label>
+   <div class="grid" id="fbox" hidden style="gap:10px">${ri?`<div class="row" style="gap:8px"><label class="chk" style="margin:0"><input type="radio" name="ftipo" value="cf" checked> Consumidor final (B)</label><label class="chk" style="margin:0"><input type="radio" name="ftipo" value="cuit"> Con CUIT (A)</label></div>`:'<input type="hidden" name="ftipo" value="cf"><span class="sm mut">Factura C.</span>'}
+   <label class="fcf">DNI (opcional)<input name="fdni" inputmode="numeric" maxlength="11" placeholder="Solo si el cliente lo pide"></label>
+   ${ri?'<div class="fr fcu" style="display:none"><label>CUIT del cliente<input name="fcuit" inputmode="numeric" maxlength="13" placeholder="30-12345678-9"></label><label>Razón social<input name="fnombre" maxlength="80"></label></div>':''}</div></div>`};
+function factWire(f){const c=f&&f.querySelector('input[name=facturar]');if(!c)return;const up=()=>{f.querySelector('#fbox').hidden=!c.checked;const t=(f.querySelector('input[name=ftipo]:checked')||f.querySelector('input[name=ftipo]')||{}).value;const cu=f.querySelector('.fcu'),cf=f.querySelector('.fcf');if(cu)cu.style.display=t==='cuit'?'':'none';if(cf)cf.style.display=t==='cuit'?'none':''};f.addEventListener('change',up);up()}
+async function arcaFn(body){
+  const{data,error}=await sb.functions.invoke('arca',{body:{local_id:L.id,...body}});
+  if(error){let m='';try{const j=await error.context.json();m=j.error}catch(e){}throw new Error(m||(/Failed to send|fetch/i.test(error.message)?'No se pudo conectar con el servidor de facturación. ¿Está creada la función "arca" en Supabase?':error.message))}
+  if(data&&data.error)throw new Error(data.error);return data;
+}
+async function facturarCobro(cobId,rec){
+  toast('Pidiendo el CAE a ARCA…');
+  try{const r=await arcaFn({accion:'emitir',cobro_id:cobId,rec});SAL.facturas=[r.factura,...(SAL.facturas||[])];render();openTicket(tkFactura(r.factura),facNom(r.factura)+' '+nroFac(r.factura));if(IMP().auto&&IMP().tickets)setTimeout(()=>imprimir(tkFactura(r.factura)),150);toast('Factura '+r.factura.letra+' '+nroFac(r.factura)+' emitida');return r.factura}
+  catch(e){toast('No se pudo facturar: '+e.message,8000);return null}
+}
+function openFacturar(cobId){
+  const c=(SAL.cobros||[]).find(x=>x.id===cobId);if(!c)return;
+  $('#sheet').innerHTML=`<form class="grid" data-f="facpost" data-id="${esc(cobId)}"><div class="row"><h2 class="sp">Facturar ${esc(c.mesa||'')}</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div><div class="li" style="font-size:20px"><b>Total</b><b>${fmt(c.total)}</b></div>${factBox()}<div><button class="btn red">Emitir factura</button></div></form>`;
+  $('#modal').hidden=false;const f=$('#sheet form'),ch=f.querySelector('input[name=facturar]');if(ch){ch.checked=true;ch.closest('label').style.display='none'}factWire(f);
+}
+const ARCA_URL='https://auth.afip.gob.ar/contribuyente_/login.xhtml';
+function V_arca(){
+  const F=FIS(),A=ARCA||{},homo=(A.ambiente||arcaAmb)==='homo',datos=cuitOK(F.cuit)&&!!F.razon;
+  if(A.falta)return '<p class="mut" style="margin:8px 0 0">Falta actualizar la base de datos (brigada-10.sql).</p>';
+  const p=!datos?0:!A.tiene_clave?1:!A.tiene_cert?2:!A.conectado?3:4,ok=k=>p>k,cur=k=>p===k;
+  const step=(k,t,body)=>`<div class="astep${ok(k)?' aok':''}${cur(k)?' anow':''}"><div class="anum">${ok(k)?'✓':k+1}</div><div class="sp"><b>${t}</b>${cur(k)?`<div class="abody">${body}</div>`:''}</div></div>`;
+  const abrir=`<a class="btn ghost s" href="${ARCA_URL}" target="_blank" rel="noopener" style="text-decoration:none">Abrir ARCA</a>`;
+  return `<div class="grid" style="gap:0">
+  ${step(0,'Tus datos fiscales','<p class="sm mut" style="margin:6px 0 0">Completá arriba el CUIT y la razón social, y tocá Guardar datos.</p>')}
+  ${step(1,'Generá tu pedido de certificado',`<p class="sm" style="margin:6px 0 10px">Brigada arma con tu CUIT un archivo que le presentás a ARCA para que te autorice a facturar desde acá. La clave queda guardada cifrada: nadie la ve.</p>
+    <fieldset class="pagos" style="margin-bottom:10px"><legend>Dónde</legend><label class="chk"><input type="radio" name="amb" value="homo"${arcaAmb==='homo'?' checked':''} data-ch="arcaamb"> Ambiente de prueba de ARCA <span class="sm mut">· las facturas no valen, para probar</span></label><label class="chk"><input type="radio" name="amb" value="prod"${arcaAmb==='prod'?' checked':''} data-ch="arcaamb"> Facturación real</label></fieldset>
+    <button class="btn red s" data-a="arcacsr">Generar y descargar pedido</button>`)}
+  ${step(2,'Pedí el certificado en ARCA y subilo acá',`${CSR_TXT?`<label class="sm" style="display:grid;gap:6px;margin:6px 0 10px">Tu pedido (por si ARCA te pide pegarlo)<textarea rows="4" readonly style="font:12px monospace">${esc(CSR_TXT)}</textarea></label>`:`<p class="sm mut" style="margin:6px 0">Usá el archivo .csr que descargaste. Si lo perdiste, tocá "Empezar de nuevo".</p>`}
+    <ol class="sm" style="margin:6px 0 10px;padding-left:20px;display:grid;gap:6px">${homo?`<li>Entrá a ARCA con tu clave fiscal y abrí el servicio <b>WSASS - Autogestión Certificados Homologación</b>. Si no lo tenés, sumalo desde <b>Administrador de Relaciones de Clave Fiscal → Adherir servicio</b>.</li><li>Tocá <b>Nuevo certificado</b>: nombre <b>brigada</b> y pegá el pedido de arriba. Tocá <b>Crear DN y obtener certificado</b>.</li><li>Copiá el certificado que aparece (todo, desde -----BEGIN) y pegalo abajo.</li>`:`<li>Entrá a ARCA con tu clave fiscal y abrí <b>Administración de Certificados Digitales</b>. Si no lo tenés, sumalo desde <b>Administrador de Relaciones de Clave Fiscal → Adherir servicio</b>.</li><li>Tocá <b>Agregar alias</b>: escribí <b>brigada</b>, subí el archivo .csr y confirmá.</li><li>Entrá al alias <b>brigada</b>, descargá el certificado (.crt) y subilo abajo.</li>`}</ol>
+    <div class="fr"><label class="sm" style="display:grid;gap:6px">Archivo del certificado<input type="file" accept=".crt,.pem,.cer,.txt" data-ch="arcacrt"></label><label class="sm" style="display:grid;gap:6px">O pegalo acá<textarea name="crtxt" rows="3" placeholder="-----BEGIN CERTIFICATE-----" data-ch="arcacrtxt"></textarea></label></div><div class="row" style="margin-top:8px">${abrir}</div>`)}
+  ${step(3,'Habilitá la facturación y probá',`<ol class="sm" style="margin:6px 0 10px;padding-left:20px;display:grid;gap:6px">${homo?`<li>En <b>WSASS</b> tocá <b>Crear autorización a servicio</b>: elegí el certificado <b>brigada</b>, el servicio <b>wsfe - Facturación Electrónica</b> y confirmá.</li><li>En prueba podés usar cualquier punto de venta, por ejemplo <b>1</b>.</li>`:`<li>En <b>Administrador de Relaciones de Clave Fiscal</b> tocá <b>Nueva relación</b> → <b>Buscar</b> → ARCA → WebServices → <b>Facturación Electrónica</b>. Como representante elegí el certificado <b>brigada</b> y confirmá.</li><li>En <b>Administración de puntos de venta y domicilios</b> tocá <b>Agregar</b> y elegí el sistema que diga <b>Web Services</b>${F.iva==='mono'?' (en monotributo: "Factura Electrónica - Monotributo - Web Services")':' ("RECE para aplicativo y web services")'}. Anotá el número.</li>`}</ol>
+    <label class="sm" style="display:grid;gap:6px;max-width:220px">Número de punto de venta<input id="apv" inputmode="numeric" maxlength="5" value="${esc(A.pv||F.pv||(homo?'1':''))}"></label>
+    ${A.ult_error?`<div class="sus" style="margin:10px 0 0;background:var(--negsoft);color:var(--neg)">${esc(A.ult_error)}</div>`:''}
+    <div class="row" style="margin-top:10px">${abrir}<button class="btn red s" data-a="arcatest">Probar conexión</button></div>`)}
+  ${p>=4?`<div class="sus" style="margin:12px 0 0;background:var(--tealsoft);color:var(--teal)"><b>Conectado con ARCA${homo?' (prueba)':''}.</b>&nbsp;Ya podés facturar al cobrar. Punto de venta ${esc(A.pv)}.${A.cert_vto?` El certificado vence el ${fDMY(A.cert_vto)}.`:''}${homo?' Cuando quieras facturar de verdad, tocá "Empezar de nuevo" y elegí Facturación real.':''}</div>`:''}
+  <div class="row" style="margin-top:12px"><button class="btn link s" data-a="arcacont" style="padding:0">Mandarle estos pasos a mi contador</button>${A.tiene_clave?'<span class="sp"></span><button class="btn link s" data-a="arcareset" style="padding:0">Empezar de nuevo</button>':''}</div></div>`;
+}
+let arcaAmb='homo';
+function V_facturas(){
+  const mes=ymd(new Date()).slice(0,7),fs=(SAL.facturas||[]).filter(f=>String(f.fecha).startsWith(mes)),tot=sum(fs.map(f=>f.nc?-f.total:+f.total));
+  return `<div class="card" style="margin-top:16px;max-width:860px"><div class="row"><h3 class="sp">Facturas de ${esc(mesLabel(mes).toLowerCase())}</h3><span class="mut sm">${fs.length} comprobantes · ${fmt(tot)}</span>${fs.length?'<button class="btn ghost s" data-a="faccsv">Descargar para el contador</button>':''}</div>
+   ${fs.map(f=>{const an=(SAL.facturas||[]).some(x=>x.nc&&x.ref===f.id);return `<div class="li" style="gap:10px;align-items:flex-start"><span><b>${facNom(f)} ${nroFac(f)}</b>${an?' <span class="badge deb">Anulada</span>':''}${f.ambiente==='homo'?' <span class="badge neu">Prueba</span>':''}<br><span class="sm mut">${fDMY(f.fecha)} · ${esc(/^\d+$/.test(f.origen||'')?'Mesa '+f.origen:(f.origen||''))} · ${f.rec.tipo==='cuit'?esc(f.rec.nombre)+' · CUIT '+esc(fmtCuit(f.rec.nro)):f.rec.tipo==='dni'?'DNI '+esc(f.rec.nro):'Consumidor final'}</span></span><span class="sp"></span><b style="white-space:nowrap${f.nc?';color:var(--neg)':''}">${f.nc?'− ':''}${fmt(f.total)}</b><button class="btn ghost s" data-a="factk" data-id="${esc(f.id)}">Ver</button>${!f.nc&&!an&&isG()?`<button class="btn link s" data-a="facanular" data-id="${esc(f.id)}">Anular</button>`:''}</div>`}).join('')||'<p class="mut" style="margin:0">Todavía no hiciste facturas este mes.</p>'}</div>`;
+}
+const ACT_FAC={
+  goarca:()=>{$('#modal').hidden=true;view='impresoras';render();setTimeout(()=>{const e=document.getElementById('arca');if(e)e.scrollIntoView({behavior:'smooth'})},50)},
+  arcacsr:async t=>{const F=FIS(),cuit=String(F.cuit).replace(/\D/g,'');t=document.querySelector('[data-a=arcacsr]');if(t){t.disabled=true;t.textContent='Generando… (tarda unos segundos)'}
+    try{await loadScript(FORGE_LIB);const kp=await new Promise((ok,ko)=>forge.pki.rsa.generateKeyPair({bits:2048,e:0x10001},(e,k)=>e?ko(e):ok(k)));
+      const csr=forge.pki.createCertificationRequest();csr.publicKey=kp.publicKey;
+      csr.setSubject([{name:'countryName',value:'AR'},{name:'organizationName',value:String(F.razon).normalize('NFD').replace(/[̀-ͯ]/g,'').slice(0,60)},{name:'commonName',value:'brigada'},{type:'2.5.4.5',value:'CUIT '+cuit}]);
+      csr.sign(kp.privateKey,forge.md.sha256.create());const pem=forge.pki.certificationRequestToPem(csr);
+      await q(sb.rpc('arca_guardar_clave',{p_local:L.id,p_cuit:cuit,p_key:forge.pki.privateKeyToPem(kp.privateKey),p_ambiente:arcaAmb}));
+      CSR_TXT=pem;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pem],{type:'application/pkcs10'}));a.download='brigada-'+cuit+'.csr';a.click();
+      await loadArca();render();toast('Pedido listo y descargado. Ahora andá a ARCA')}
+    catch(e){toast(e.message||'No se pudo generar el pedido');if(t){t.disabled=false;t.textContent='Generar y descargar pedido'}}},
+  arcatest:async()=>{const pv=+String(($('#apv')||{}).value||'').replace(/\D/g,'');if(!pv)return toast('Escribí el número de punto de venta');
+    await q(sb.rpc('arca_config',{p_local:L.id,p_pv:pv}));const F=FIS();if(String(F.pv)!==String(pv)){const c={...S.cfg,fiscal:{...F,pv:String(pv)}};await sb.from('locales').update({cfg:c}).eq('id',L.id);S.cfg=c;L.cfg=c}
+    toast('Probando con ARCA…');try{const r=await arcaFn({accion:'probar'});await loadArca();render();toast('¡Conectado con ARCA'+(r.ambiente==='homo'?' (prueba)':'')+'! Último comprobante: '+r.ultimo)}catch(e){await loadArca();render();toast(e.message,9000)}},
+  arcareset:(id,t)=>twoStep(t,async()=>{await q(sb.rpc('arca_reset',{p_local:L.id}),'Listo, empezá de nuevo');CSR_TXT='';await loadArca();render()}),
+  arcacont:()=>{const F=FIS(),txt=`Hola, uso Brigada para facturar en mi local y necesito habilitar la factura electrónica por Web Services con mi CUIT ${fmtCuit(F.cuit)}:\n\n1. Administración de Certificados Digitales: agregar el alias "brigada" con el archivo .csr que te paso y descargar el certificado .crt.\n2. Administrador de Relaciones: asociar "Facturación Electrónica" (wsfe) al certificado "brigada".\n3. Crear un punto de venta del tipo "Web Services" y pasarme el número.\n\n¡Gracias!`;
+    try{navigator.clipboard.writeText(txt).then(()=>toast('Mensaje copiado: pegáselo a tu contador'),()=>toast('No se pudo copiar'))}catch(e){toast('No se pudo copiar')}},
+  factk:id=>{const f=(SAL.facturas||[]).find(x=>x.id===id);if(!f)return;const r=f.nc&&(SAL.facturas||[]).find(x=>x.id===f.ref);openTicket(tkFactura({...f,refTxt:r?'factura '+r.letra+' '+nroFac(r):''}),facNom(f)+' '+nroFac(f))},
+  facanular:(id,t)=>twoStep(t,async()=>{toast('Pidiendo la nota de crédito a ARCA…');try{const r=await arcaFn({accion:'anular',factura_id:id});SAL.facturas=[r.factura,...(SAL.facturas||[])];render();ACT_FAC.factk(r.factura.id);toast('Factura anulada con nota de crédito')}catch(e){toast(e.message,8000)}}),
+  faccsv:()=>{const mes=ymd(new Date()).slice(0,7),rows=[['Fecha','Tipo','Punto de venta','Número','Receptor','Documento','Neto','IVA','Total','CAE','Ambiente']].concat((SAL.facturas||[]).filter(f=>String(f.fecha).startsWith(mes)).slice().reverse().map(f=>{const s=f.nc?-1:1;return[f.fecha,facNom(f),f.pv,f.nro,f.rec.tipo==='cuit'?f.rec.nombre:'Consumidor final',f.rec.nro||'',s*f.neto,s*f.iva,s*f.total,f.cae,f.ambiente==='homo'?'Prueba':'Real']}));
+    const csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='facturas-'+mes+'.csv';a.click()},
+  cobfac:id=>openFacturar(id)
+};
+const FORM_FAC={facpost:async(d,f)=>{const r=recDe(d);if(r.err)return toast(r.err);const b=f.querySelector('.btn.red');if(b)b.disabled=true;$('#modal').hidden=true;const fa=await facturarCobro(f.dataset.id,r);if(!fa)openFacturar(f.dataset.id)}};
+async function guardarCert(txt){
+  try{await loadScript(FORGE_LIB);let c;try{c=forge.pki.certificateFromPem(txt.trim())}catch(e){return toast('Ese archivo no es un certificado. Tiene que ser el que te dio ARCA.')}
+    await q(sb.rpc('arca_guardar_cert',{p_local:L.id,p_cert:txt.trim(),p_vto:c.validity.notAfter.toISOString().slice(0,10)}),'Certificado cargado');await loadArca();render()}catch(e){}
+}
+function facChange(t){
+  if(t.dataset.ch==='arcaamb'){arcaAmb=t.value;return true}
+  if(t.dataset.ch==='arcacrt'){const fl=t.files&&t.files[0];if(!fl)return true;fl.text().then(guardarCert);return true}
+  if(t.dataset.ch==='arcacrtxt'){const v=t.value.trim();if(v.includes('-----BEGIN CERTIFICATE-----'))guardarCert(v);else if(v)toast('Pegá el certificado completo, desde -----BEGIN CERTIFICATE-----');return true}
   return false;
 }
 
@@ -1552,7 +1674,7 @@ function render(){
   root.innerHTML=`<div class="app"><aside class="side"><div class="top"><div class="brand">Brigada</div>${meBox}</div>${sw}<nav class="nav">${nav.map(([k,t])=>`<button class="${k===view||(k==='salon'&&view==='mesa')?'on':''}" data-a="nav" data-id="${k}">${t}</button>`).join('')}</nav>${meBox}</aside><main id="main">${susBanner()}${esPant()&&['salon','mesa','pedidos'].includes(view)?pantBar():''}${VIEWS[view]()}</main></div>`;
   if(view==='fichaje')drawQR();
 }
-const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
+const toast=(t,ms)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms||2600)};
 const close=()=>{$('#modal').hidden=true;if(screen==='app'&&(view==='fichar'||view==='fichaje'||(salDirty&&SALV.includes(view)))){salDirty=false;render()}};
 
 function simHTML(f){
@@ -1658,16 +1780,16 @@ const FORM={
     else{row.local_id=L.id;const r=await q(sb.from('miembros').insert(row).select().single(),'Agregado. Mandale el link de la app para que cree su cuenta.');S.users.push(normU(r));S.users.sort((a,b)=>a.nombre.localeCompare(b.nombre))}
     close();render()}
 };
-Object.assign(ACT,ACT_SALON,ACT_QR,ACT_CLI,ACT_PEDCLI,ACT_PED,ACT_PANT,ACT_IMP,{
+Object.assign(ACT,ACT_SALON,ACT_QR,ACT_CLI,ACT_PEDCLI,ACT_PED,ACT_PANT,ACT_IMP,ACT_FAC,{
   optc:(id,t)=>{const f=$('#sheet form');if(!f)return;f.dataset.n=Math.max(1,Math.min(20,+f.dataset.n+ +t.dataset.d));f.optUpd()},
   popts:id=>openOptsEdit(id)});
-Object.assign(FORM,FORM_SALON,FORM_CLI,FORM_PEDCLI,FORM_PED,FORM_PANT,FORM_IMP,{
+Object.assign(FORM,FORM_SALON,FORM_CLI,FORM_PEDCLI,FORM_PED,FORM_PANT,FORM_IMP,FORM_FAC,{
   optadd:(d,f)=>{const r=optSel(f,OPTP),cb=OPTCB;OPTCB=null;$('#modal').hidden=true;if(cb)cb(r.ops,r.extra,+f.dataset.n||1)},
   optedit:async(d,f)=>{const opts=[0,1,2].map(k=>({nombre:String(d.get('n'+k)).trim().slice(0,30),tipo:d.get('t'+k)==='uno'?'uno':'varios',items:optParse(d.get('o'+k))})).filter(g=>g.nombre&&g.items.length);await q(sb.from('carta_prods').update({opts}).eq('id',f.dataset.id),opts.length?'Opciones guardadas':'Sin opciones');$('#modal').hidden=true;await loadSalon();render()}});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t){e.preventDefault();const f=ACT[t.dataset.a];if(f)Promise.resolve(f(t.dataset.id,t)).catch(()=>{})}else if(e.target.id==='modal')close()});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,fn=FORM[f.dataset.f];if(!fn)return;const b=f.querySelector('button:not([type=button])');if(b){if(b.disabled)return;b.disabled=true}
   try{await fn(new FormData(f),f)}catch(err){}finally{if(b&&b.isConnected)b.disabled=false}});
-document.addEventListener('change',async e=>{const t=e.target;if(impChange(t))return;
+document.addEventListener('change',async e=>{const t=e.target;if(impChange(t)||facChange(t))return;
   if(['pnom','pprecio','pdisp','csec'].includes(t.dataset.ch)){try{await changeSalon(t)}catch(err){}return}
   if(['pdesc','pfoto','elogo','eportada','qrauto','ecolor','efondo','efuente','ebien','ealias','egoogle'].includes(t.dataset.ch)){try{await changeQR(t)}catch(err){}return}
   if(t.name==='plan'&&t.closest('.planes')){t.closest('.planes').querySelectorAll('.plancard').forEach(c=>c.classList.toggle('on',c.contains(t)));return}
