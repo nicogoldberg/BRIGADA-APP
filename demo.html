@@ -177,6 +177,8 @@ fieldset.pagos{border:0;padding:0;margin:0;display:grid;gap:10px}fieldset.pagos 
 .nd{display:grid;grid-template-columns:78px 1fr auto;gap:12px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}.nd:last-child{border:0}
 .nd .t{font:700 20px Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.nd.off .t{color:var(--mut);font-weight:500;font-size:16px}.nd.today .d{color:var(--red);font-weight:700}
 @media(max-width:560px){.cd .pl{display:none}.cd b{font-size:12px}.cd b.n{font-size:15px}.head .seg{width:100%}.seg button{flex:1}.hm{padding:12px}.calh,.calg{gap:3px}.cd{min-height:56px;padding:15px 1px 5px;border-radius:8px}.cd span{font-size:10.5px}.cd em{top:3px;left:5px;font-size:10px}.cd u{top:5px;right:5px;width:5px;height:5px}.hrow{grid-template-columns:1fr 86px 86px}.mnav b{min-width:120px;font-size:15px}.hm .hmbar h3{flex:1 0 100%}}
+.reptxt+.grid a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.reptxt{margin:0;white-space:pre-wrap;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:14px/1.5 ui-monospace,'Courier New',monospace;color:var(--ink)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -986,7 +988,7 @@ function V_pedidos(){
       ${p.tipo==='envio'?`<div class="sus" style="margin:10px 0 0;padding:10px 14px"><span><b>${esc(p.dir)}</b>${p.ref?`<br><span class="sm">${esc(p.ref)}</span>`:''}</span></div>`:''}
       <div style="margin-top:8px">${p.items.map(i=>`<div class="li" style="padding:6px 0"><span>${i.cant}× ${esc(iN(i))}${i.nota?`<br><span class="sm" style="color:var(--redink)">${esc(i.nota)}</span>`:''}</span><span>${fmt(ip(i)*i.cant)}</span></div>`).join('')}${p.tipo==='envio'?`<div class="li" style="padding:6px 0"><span>Envío${p.zona?' ('+esc(p.zona)+')':''}</span><span>${p.envio?fmt(p.envio):'Gratis'}</span></div>`:''}
       <div class="li" style="padding:8px 0"><b>Total ${fmt(t)}</b><span class="sm" style="text-align:right">${PAGO_T[p.pago]}${p.pago==='efectivo'&&p.pagaCon?` · paga con ${fmt(p.pagaCon)} (vuelto ${fmt(Math.max(0,p.pagaCon-t))})`:''}${p.pago==='transferencia'?' · <b>revisá que haya llegado</b>':''}</span></div></div>
-      <div class="row" style="margin-top:8px">${acc}<span class="sp"></span><button class="btn ghost s" data-a="ptk" data-id="${esc(p.id)}">Imprimir</button></div></div>`};
+      <div class="row" style="margin-top:8px">${acc}<span class="sp"></span>${p.tipo==='envio'&&['cocina','listo','encamino'].includes(p.estado)?`<button class="btn ghost s" data-a="prep" data-id="${esc(p.id)}">Pedir repartidor</button>`:''}<button class="btn ghost s" data-a="ptk" data-id="${esc(p.id)}">Imprimir</button></div></div>`};
   const tabs=[['nuevo','Nuevos'],['curso','En curso'],['fin','Terminados']];
   return `<div class="head"><div class="sp"><h1>Pedidos online</h1><p class="mut" style="margin:6px 0 0">Delivery y retiro en el local. Los clientes piden desde el link y acá los aceptás.</p></div>${isGestor()?`<button class="btn ${D.on?'ghost':'red'}" data-a="pon">${D.on?'Pausar pedidos':'Abrir pedidos'}</button>`:''}</div>
   ${D.on?(()=>{const a=horaAbierta(D);return a.open?'<div class="sus" style="background:var(--tealsoft);color:var(--teal)"><b>Abierto ahora:</b>&nbsp;los clientes pueden pedir.</div>':`<div class="sus"><b>Cerrado por horario.</b>&nbsp;${a.next?'Abre '+a.next+'.':''} Los clientes pueden mirar la carta pero no pedir.</div>`})():'<div class="sus warn"><b>Los pedidos online están pausados.</b> Los clientes ven que no estás tomando pedidos.</div>'}
@@ -998,6 +1000,8 @@ function V_pedidos(){
    <div><b class="sm">Horario para recibir pedidos</b><span class="sm mut"> · vacío = cerrado. Ej.: 11:30-15:30 y 19:30-00:30</span><div class="hgrid">${[1,2,3,4,5,6,0].map(k=>`<label>${DIAS0[k]}<input name="h${k}" value="${esc((D.horario||[])[k]||'')}" maxlength="40" placeholder="Cerrado"></label>`).join('')}</div></div>
    <div class="fr"><label>Demora para retirar (min)<input type="number" name="tRet" min="5" value="${D.tRet}" inputmode="numeric"></label><label>Demora del envío (min)<input type="number" name="tEnv" min="10" value="${D.tEnv}" inputmode="numeric"></label></div>
    <div class="fr"><label>WhatsApp del local<input name="wa" value="${esc(D.wa)}" maxlength="20" inputmode="tel" placeholder="Ej.: 5493515551234"></label></div>
+   <div class="fr"><label>Dirección del local (para el repartidor)<input name="dirLocal" value="${esc(D.dirLocal||'')}" maxlength="120" placeholder="Ej.: Belgrano 884, Güemes"></label><label>WhatsApp de tu cadete<input name="cad" value="${esc(D.cad||'')}" maxlength="20" inputmode="tel" placeholder="5493515551234"></label><label>Link de tu servicio de envíos<input name="envLink" value="${esc(D.envLink||'')}" maxlength="300" inputmode="url" placeholder="Ej.: el panel de Rapiboy"></label></div>
+   <p class="note" style="margin:0">Con esto, en cada pedido con envío aparece <b>Pedir repartidor</b>: manda los datos a tu cadete por WhatsApp o abre tu servicio de envíos con todo listo para pegar.</p>
    <div class="row"><button class="btn red">Guardar</button></div>
    <div class="sus" style="margin:0;flex-direction:column;align-items:stretch"><b>Link para que te pidan</b><span class="sm mut">Ponelo en la bio de Instagram, en Google Maps y en tu WhatsApp.</span><code style="overflow-wrap:anywhere;font-size:13px">${esc(pedURL())}</code><div class="row"><button type="button" class="btn s" data-a="pcopy">Copiar link</button><button type="button" class="btn ghost s" data-a="pver">Ver como cliente</button></div></div></form>`:''}`;
 }
@@ -1028,7 +1032,7 @@ const FORM_DLV={
     const p={id:uid(),num,tipo:PTIPO,...dat,items:PCART.map((c,k)=>({p:c.p,cant:c.cant,ops:c.ops,extra:c.extra,nota:String(d.get('nota'+k)||'').trim()})),pago:d.get('pago')||'efectivo',pagaCon:+d.get('pagaCon')||0,envio:PTIPO==='envio'?envioDe(D,+d.get('zona')||0,sub):0,zona:PTIPO==='envio'?(zonasD(D)[+d.get('zona')||0]||{}).n:'',estado:'nuevo',creado:new Date().toISOString()};
     if(PTIPO!=='envio'){p.dir='';p.ref=''}
     PEDS().push(p);save();PCART=[];$('#modal').hidden=true;PEDV='seguir';PEDID=p.id;try{history.replaceState(null,'','#pedido-'+p.id)}catch(e){}render();scrollTo(0,0)},
-  dlvcfg:d=>{const zs=optParse(d.get('zonas'));const hs=[0,1,2,3,4,5,6].map(k=>String(d.get('h'+k)||'').trim());const mal=hs.find(h=>h&&!rangos(h).length);if(mal)return toast('Revisá el horario "'+mal+'". Ej.: 19:30-00:30');SL().deliv=Object.assign(DLV(),{zonas:zs,gratis:Math.max(0,+d.get('gratis')||0),horario:hs,envio:zs[0]?zs[0].p:DLV().envio,minimo:Math.max(0,+d.get('minimo')||0),tRet:Math.max(5,+d.get('tRet')||20),tEnv:Math.max(10,+d.get('tEnv')||45),wa:String(d.get('wa')).replace(/\D/g,'')});save();render();toast('Configuración guardada')}
+  dlvcfg:d=>{const zs=optParse(d.get('zonas'));const hs=[0,1,2,3,4,5,6].map(k=>String(d.get('h'+k)||'').trim());const mal=hs.find(h=>h&&!rangos(h).length);if(mal)return toast('Revisá el horario "'+mal+'". Ej.: 19:30-00:30');SL().deliv=Object.assign(DLV(),{zonas:zs,gratis:Math.max(0,+d.get('gratis')||0),horario:hs,envio:zs[0]?zs[0].p:DLV().envio,minimo:Math.max(0,+d.get('minimo')||0),tRet:Math.max(5,+d.get('tRet')||20),tEnv:Math.max(10,+d.get('tEnv')||45),wa:String(d.get('wa')).replace(/\D/g,''),dirLocal:String(d.get('dirLocal')||'').trim().slice(0,120),cad:String(d.get('cad')||'').replace(/\D/g,''),envLink:repUrl(d.get('envLink'))});save();render();toast('Configuración guardada')}
 };
 
 /* ---------- Variantes y extras, zonas de envío y horarios ---------- */
@@ -1474,7 +1478,36 @@ const FORM_HM={
 };
 /* ===== fin horarios del mes ===== */
 const HSAVE=async(u,o,msg)=>{u.turnos_mes=o;save();if(msg)toast(msg)};
-Object.assign(ACT,ACT_HM,ACT_DLV,ACT_OPT,ACT_IMP,ACT_FAC);Object.assign(FORM,FORM_HM,FORM_DLV,FORM_OPT,FORM_IMP,FORM_FAC);
+/* ===== Pedir repartidor (cadete propio, Rapiboy, Uber u otro) ===== */
+const repUrl=u=>/^https?:\/\//i.test(String(u||'').trim())?String(u).trim():'';
+const repTxt=p=>{const D=DLV(),t=pedTot(p),l=[`Envío · pedido #${p.num} · ${locNom()}`];
+  if(D.dirLocal)l.push('Retirar en: '+D.dirLocal);
+  l.push('Entregar a: '+p.nombre+(p.tel?' · '+p.tel:''));
+  l.push('Dirección: '+(p.dir||'')+(p.ref?' ('+p.ref+')':''));
+  l.push(p.pago==='efectivo'?'Cobrar: '+fmt(t)+' en efectivo'+(+(p.pagaCon||p.paga_con)?' (paga con '+fmt((p.pagaCon||p.paga_con))+', llevar '+fmt(Math.max(0,(p.pagaCon||p.paga_con)-t))+' de vuelto)':''):p.pago==='tarjeta'?'Cobrar: '+fmt(t)+' con tarjeta (llevar posnet)':'Ya está pagado: no cobrar');
+  return l.join('\n')};
+function openRep(id){
+  const p=pedById(id);if(!p)return;const D=DLV(),txt=repTxt(p),cad=String(D.cad||'').replace(/\D/g,''),srv=repUrl(D.envLink);
+  $('#sheet').innerHTML=`<div class="grid"><div class="row"><h2 class="sp">Pedir repartidor</h2><button class="btn ghost s" data-a="close">Cerrar</button></div>
+   <p class="mut" style="margin:0">Pedido #${p.num}. Los datos del envío ya están listos para mandar.</p>
+   <pre class="reptxt">${esc(txt)}</pre>
+   <div class="grid" style="gap:8px">
+    ${cad?`<a class="btn red" href="https://wa.me/${cad}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Mandar al cadete por WhatsApp</a>`:''}
+    <button class="btn ${cad?'ghost':'red'}" data-a="repcopy" data-id="${esc(p.id)}">Copiar datos</button>
+    ${srv?`<a class="btn ghost" href="${esc(srv)}" target="_blank" rel="noopener">Abrir mi servicio de envíos</a>`:`<a class="btn ghost" href="https://www.rapiboy.com" target="_blank" rel="noopener">Abrir Rapiboy</a>`}
+    <a class="btn ghost" href="https://m.uber.com/" target="_blank" rel="noopener">Abrir Uber</a></div>
+   ${!cad&&!srv?'<p class="note" style="margin:0">Cargá el WhatsApp de tu cadete o el link de tu servicio de envíos en la configuración de Pedidos online, y la próxima vez queda a un toque.</p>':''}</div>`;
+  $('#modal').hidden=false;
+}
+const ACT_REP={
+  prep:id=>openRep(id),
+  repcopy:async id=>{const p=pedById(id);if(!p)return;const txt=repTxt(p);
+    try{await navigator.clipboard.writeText(txt);toast('Datos copiados. Pegalos en la app de envíos.')}
+    catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Datos copiados. Pegalos en la app de envíos.')}catch(_){toast('No se pudo copiar: seleccioná el texto y copialo a mano')}ta.remove()}}
+};
+/* ===== fin pedir repartidor ===== */
+const pedById=id=>PEDS().find(x=>x.id===id);const locNom=()=>(S.local&&S.local.nombre)||'';
+Object.assign(ACT,ACT_REP,ACT_HM,ACT_DLV,ACT_OPT,ACT_IMP,ACT_FAC);Object.assign(FORM,FORM_HM,FORM_DLV,FORM_OPT,FORM_IMP,FORM_FAC);
 document.addEventListener('submit',e=>{e.preventDefault();runForm(e.target)});
 /* en visores que bloquean el envío de formularios, el botón y Enter ejecutan la acción igual */
 document.addEventListener('click',e=>{const b=e.target.closest('form[data-f] button:not([type=button])');if(!b)return;e.preventDefault();runForm(b.closest('form'))});
