@@ -148,6 +148,35 @@ fieldset.pagos{border:0;padding:0;margin:0;display:grid;gap:10px}fieldset.pagos 
 @media(max-width:700px){.plano{aspect-ratio:3/4}.mgrid>.card:last-child{order:-1}
 .sendbar{display:flex;position:sticky;bottom:10px;margin-top:14px;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:4}}
 @media(prefers-reduced-motion:no-preference){main>*{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+/* horarios del mes */
+.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--pan)}
+.seg button{border:0;background:none;padding:6px 16px;border-radius:99px;font-weight:600;font-size:14px;color:var(--mut);cursor:pointer;min-height:36px}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.hm{padding:16px}
+.hmbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.mnav{display:flex;align-items:center;gap:6px}.mnav b{font:700 18px Archivo,sans-serif;min-width:150px;text-align:center}.mnav .btn{min-width:40px;font-size:18px;line-height:1}
+.pchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%;padding-bottom:2px}.pchips::-webkit-scrollbar{display:none}
+.pc{flex:0 0 auto;border:1px solid var(--line);background:none;border-radius:99px;padding:6px 12px;font-size:14px;white-space:nowrap;cursor:pointer;color:var(--ink);min-height:36px}
+.pc.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.calh,.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calh span{font-size:12px;color:var(--mut);text-align:center;padding:2px 0 6px;font-weight:600}
+.cd{position:relative;min-height:66px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 2px 6px;font:inherit;font-size:13px;line-height:1.2;font-variant-numeric:tabular-nums;cursor:pointer;color:var(--ink)}
+.cd em{position:absolute;top:5px;left:7px;font-style:normal;font-size:11px;color:var(--mut);font-weight:600}
+.cd b{font-weight:700}.cd span{color:var(--mut);font-size:12px}
+.cd.off{background:transparent;border-style:dashed}.cd.off span{font-size:11px}
+.cd.hoy{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}.cd.hoy em{color:var(--red)}
+.cd.pas{opacity:.45}
+.cd u{position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--red)}
+.cd:not([tabindex="-1"]):hover{border-color:var(--red)}.cd[tabindex="-1"]{cursor:default}
+.hmres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:14px;text-align:center}
+.hmres b{display:block;font:800 26px Archivo,sans-serif;font-variant-numeric:tabular-nums}.hmres span{font-size:13px;color:var(--mut)}
+.hmlist{margin-top:14px;border-top:1px solid var(--line)}
+.hmlist .li{width:100%;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer;text-align:left;color:var(--ink);padding:12px 2px;display:flex;justify-content:space-between;align-items:center;gap:10px;font:inherit}
+.hmlist .li:hover b{color:var(--redink)}.hmlist .li>span:last-child{white-space:nowrap}
+.hrow{display:grid;grid-template-columns:1fr 104px 104px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.hrow.hh{font-size:12px;color:var(--mut);font-weight:600;border:0;padding:0}
+.nd{display:grid;grid-template-columns:78px 1fr auto;gap:12px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}.nd:last-child{border:0}
+.nd .t{font:700 20px Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.nd.off .t{color:var(--mut);font-weight:500;font-size:16px}.nd.today .d{color:var(--red);font-weight:700}
+@media(max-width:560px){.cd .pl{display:none}.cd b{font-size:12px}.cd b.n{font-size:15px}.head .seg{width:100%}.seg button{flex:1}.hm{padding:12px}.calh,.calg{gap:3px}.cd{min-height:56px;padding:15px 1px 5px;border-radius:8px}.cd span{font-size:10.5px}.cd em{top:3px;left:5px;font-size:10px}.cd u{top:5px;right:5px;width:5px;height:5px}.hrow{grid-template-columns:1fr 86px 86px}.mnav b{min-width:120px;font-size:15px}.hm .hmbar h3{flex:1 0 100%}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -188,6 +217,7 @@ function seed(){
     U('u8','Joaquín Vera','Bartender','empleado','informal','hora',4800,['','','','20:00-02:00','20:00-02:00','20:00-03:00',''],'2024-09-01'),
     U('u9','Micaela Díaz','Cajero/a','empleado','blanco','mensual',1020000,['','12:00-18:00','12:00-18:00','18:00-00:00','18:00-00:00','18:00-00:00',''],'2024-03-11'),
     U('u10','Ramón Ortiz','Bachero/a','empleado','informal','dia',32000,['','12:00-17:00','19:00-00:00','19:00-00:00','19:00-01:00','19:00-01:00','12:00-17:00'],'2024-05-02')];
+  {const nx=n=>{const d=new Date(TODAY);d.setDate(d.getDate()+n);return ymd(d)},sat=(5-(TODAY.getDay()+6)%7+7)%7||7;users[5].turnos_mes={[nx(sat)]:'18:00-01:00'};users[4].turnos_mes={[nx(sat+3)]:''};users[2].turnos_mes={[nx(sat+5)]:'14:00-22:00'}}
   const ventas=[],gastos=[];const start=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1);
   const prov=['Carnicería El Novillo','Verdulería Don Pepe','Mayorista Makro','Panadería La Espiga','Pescadería del Puerto'];
   for(let d=new Date(start);d<=TODAY;d.setDate(d.getDate()+1)){
@@ -241,7 +271,7 @@ const rango=p=>{const k=p.slice(0,7),[y,m]=k.split('-').map(Number),last=pad(new
 const partes=(u,k)=>u.frecuencia==='quincenal'?[k+'-1',k+'-2']:[k];
 const fichEn=(u,a,b)=>(S.fich||[]).filter(f=>{const d=ymd(new Date(f.entrada));return f.miembro_id===u.id&&d>=a&&d<=b});
 const diasSem=u=>(u.turnos||[]).filter(Boolean).length;
-const diasTurno=(u,a,b)=>{let n=0;for(let d=new Date(a+'T12:00');ymd(d)<=b;d.setDate(d.getDate()+1))if((u.turnos||[])[(d.getDay()+6)%7])n++;return n};
+const diasTurno=(u,a,b)=>{let n=0;for(let d=new Date(a+'T12:00');ymd(d)<=b;d.setDate(d.getDate()+1))if(turnoF(u,ymd(d)))n++;return n};
 function calc(u,p){
   const v=+u.monto||0;
   if(!p){if(u.modo==='hora')return{b:v*hsSem(u)*4.33,txt:`${hsSem(u)} h por semana × 4,33 semanas × ${fmt(v)}`};
@@ -355,10 +385,8 @@ function V_equipo(){
    <p class="note">En la app real cada pantalla tiene su propio usuario y contraseña. Se inicia sesión una vez en la tablet y queda abierta.</p></div>`;
 }
 
-function V_horarios(){
-  const st=staff();
-  return `<div class="head"><div class="sp"><h1>Horarios de la semana</h1><p class="mut" style="margin:6px 0 0">Escribí el turno como 19:00-01:00. Vacío = franco. Cada empleado lo ve en su usuario.</p></div></div>
-  <div class="card scroll"><table class="hor" style="min-width:1050px"><thead><tr><th>Persona</th>${DIAS.map(d=>`<th>${d}</th>`).join('')}<th class="n">Horas</th></tr></thead><tbody>
+function V_hsemana(st){
+  return `<div class="card scroll"><table class="hor" style="min-width:1050px"><thead><tr><th>Persona</th>${DIAS.map(d=>`<th>${d}</th>`).join('')}<th class="n">Horas</th></tr></thead><tbody>
   ${st.map(u=>`<tr><td><b>${esc(u.nombre)}</b><br><span class="sm mut">${esc(u.puesto)}</span></td>${u.turnos.map((t,i)=>`<td><input value="${esc(t)}" data-ch="turno" data-id="${u.id}" data-i="${i}" placeholder="Franco" aria-label="${esc(u.nombre)} ${DIAS[i]}"></td>`).join('')}<td class="n"><b id="hs-${u.id}">${hsSem(u)}</b></td></tr>`).join('')}
   </tbody></table></div>`;
 }
@@ -413,12 +441,14 @@ function V_ajustes(){
 
 /* vistas del empleado */
 function V_semana(){
-  const wd=(TODAY.getDay()+6)%7,t=me.turnos||[];let nx=-1;for(let i=0;i<7;i++){const j=(wd+i)%7;if(t[j]){nx=j;break}}
+  const days=Array.from({length:21},(_,i)=>{const d=new Date(TODAY);d.setDate(d.getDate()+i);return ymd(d)}),t7=days.slice(0,7),nf=days.find(f=>turnoF(me,f));
   const ms=S.msgs.filter(m=>m.para==='todos'||m.para===me.id).sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,2);
-  return `<div class="head"><div class="sp"><h1>Hola, ${esc(me.nombre.split(' ')[0])}</h1><p class="mut" style="margin:6px 0 0">${esc(me.puesto)} · ${hsSem(me)} horas esta semana</p></div></div>
-  <div class="result" style="margin-bottom:16px"><div><span>${nx<0?'Sin turnos cargados':nx===wd?'Hoy trabajás':'Tu próximo turno'}</span><b>${nx<0?'—':esc(t[nx].replace('-',' a '))}</b></div><div>${nx<0?'':DIAS[nx]}</div></div>
-  <div class="grid g2" style="align-items:start"><div class="card"><h3>Tu semana</h3><div class="week" style="margin-top:6px">${DIAS.map((d,i)=>`<div class="wd ${t[i]?'':'off'} ${i===wd?'today':''}"><span class="mut">${d.slice(0,3)}</span><span class="t">${t[i]?esc(t[i].replace('-',' – ')):'Franco'}</span><span class="sm mut">${t[i]?durH(t[i])+' h':''}</span></div>`).join('')}</div></div>
-  <div><h3 style="margin-bottom:12px">Últimos mensajes</h3>${ms.map(m=>`<div class="msg ${m.para==='todos'?'':'p'}"><b>${esc(m.titulo)}</b><br><span class="sm mut">${m.para==='todos'?'Para todos':'Solo para vos'} · ${esc(fLabel(m.fecha))}</span><p>${esc(m.texto)}</p></div>`).join('')||'<p class="mut">No hay mensajes.</p>'}<button class="btn ghost s" data-a="nav" data-id="${me.rol==='admin'?'mensajes':'inbox'}">Ver todos</button></div></div>`;
+  const hs7=Math.round(sum(t7.map(f=>durH(turnoF(me,f))))*10)/10;
+  return `<div class="head"><div class="sp"><h1>Hola, ${esc(me.nombre.split(' ')[0])}</h1><p class="mut" style="margin:6px 0 0">${esc(me.puesto)} · ${String(hs7).replace('.',',')} horas en los próximos 7 días</p></div></div>
+  <div class="result" style="margin-bottom:16px"><div><span>${!nf?'Sin turnos cargados':nf===HOY?'Hoy trabajás':'Tu próximo turno'}</span><b>${!nf?'—':esc(turnoF(me,nf).replace('-',' a '))}</b></div><div>${!nf?'Tu encargado todavía no cargó tus horarios.':nf===HOY?'Hoy':esc(fLargo(nf))}</div></div>
+  <div class="grid g2" style="align-items:start"><div class="card"><h3>Tus próximos días</h3><div style="margin-top:6px">${t7.map((f,i)=>{const t=turnoF(me,f);return `<div class="nd ${t?'':'off'} ${i===0?'today':''}"><span class="d sm ${i?'mut':''}">${i===0?'Hoy':i===1?'Mañana':DIAS[wdOf(f)].slice(0,3)+' '+(+f.slice(8))}</span><span class="t">${t?esc(t.replace('-',' – ')):'Franco'}</span><span class="sm mut">${cambioF(me,f)?'<span class="badge neu">Cambio</span> ':''}${t?String(durH(t)).replace('.',',')+' h':''}</span></div>`}).join('')}</div></div>
+  <div><h3 style="margin-bottom:12px">Últimos mensajes</h3>${ms.map(m=>`<div class="msg ${m.para==='todos'?'':'p'}"><b>${esc(m.titulo)}</b><br><span class="sm mut">${m.para==='todos'?'Para todos':'Solo para vos'} · ${esc(fLabel(m.fecha))}</span><p>${esc(m.texto)}</p></div>`).join('')||'<p class="mut">No hay mensajes.</p>'}<button class="btn ghost s" data-a="nav" data-id="${me.rol==='admin'?'mensajes':'inbox'}">Ver todos</button></div></div>
+  <div class="card hm" style="margin-top:16px"><div class="hmbar"><h3>Tu mes</h3><div class="mnav"><button class="btn ghost s" data-a="hmes" data-id="-1" aria-label="Mes anterior">‹</button><b>${mesLabel(HV.k)}</b><button class="btn ghost s" data-a="hmes" data-id="1" aria-label="Mes siguiente">›</button></div></div>${calMes(HV.k,f=>pCell(me,f,false,dCls(f)))}${(()=>{const r=resMes(me,HV.k);return `<div class="hmres"><div><b>${r.d}</b><span>días</span></div><div><b>${String(r.h).replace('.',',')}</b><span>horas</span></div><div><b>${r.fr}</b><span>francos</span></div></div>`})()}</div>`;
 }
 function V_inbox(){
   const ms=S.msgs.filter(m=>m.para==='todos'||m.para===me.id).sort((a,b)=>b.fecha.localeCompare(a.fecha));
@@ -467,7 +497,7 @@ function V_fichar(){
 function V_fichaje(){
   const wd=(TODAY.getDay()+6)%7,st=staff().concat(S.users.filter(u=>u.rol==='socio'&&S.fich.some(f=>f.miembro_id===u.id)));
   const hoy=S.fich.filter(f=>ymd(new Date(f.entrada))===HOY),now=S.fich.filter(abierto);
-  const rowsHoy=st.map(u=>{const t=(u.turnos||[])[wd]||'',fs=hoy.filter(f=>f.miembro_id===u.id),f=fs[fs.length-1];
+  const rowsHoy=st.map(u=>{const t=turnoF(u,HOY),fs=hoy.filter(f=>f.miembro_id===u.id),f=fs[fs.length-1];
     let est='<span class="mut">Franco</span>';
     if(f){const m=String(t).match(/^(\d{1,2}):(\d{2})/),d=new Date(f.entrada),tarde=m?d.getHours()*60+d.getMinutes()-(+m[1]*60+ +m[2]):0;
       est=abierto(f)?(tarde>10?`<span class="badge pend">Llegó ${tarde} min tarde</span>`:'<span class="badge ok">Trabajando</span>'):'<span class="badge neu">Ya se fue</span>'}
@@ -1357,7 +1387,94 @@ const FORM={
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t){e.preventDefault();ACT[t.dataset.a]&&ACT[t.dataset.a](t.dataset.id,t)}else if(e.target.id==='modal')close()});
 const runForm=f=>{if(!f.reportValidity())return;const fn=FORM[f.dataset.f];if(fn)fn(new FormData(f),f)};
 ACT.plan=id=>{S.local.plan=id==='base'?'base':'completa';save();render();toast('Listo: ahora estás en el plan '+PLANES[S.local.plan].n)};
-Object.assign(ACT,ACT_DLV,ACT_OPT,ACT_IMP,ACT_FAC);Object.assign(FORM,FORM_DLV,FORM_OPT,FORM_IMP,FORM_FAC);
+/* ===== Horarios del mes: la semana tipo completa el mes; cada fecha se puede cambiar sola ===== */
+const TRX=/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/;
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const tMes=u=>(u&&u.turnos_mes&&typeof u.turnos_mes==='object'&&!Array.isArray(u.turnos_mes))?u.turnos_mes:{};
+const wdOf=f=>(new Date(f+'T12:00').getDay()+6)%7;
+const turnoF=(u,f)=>{const o=tMes(u);return own(o,f)?(o[f]||''):((u.turnos||[])[wdOf(f)]||'')};
+const cambioF=(u,f)=>own(tMes(u),f);
+const diasMes=k=>{const[y,m]=k.split('-').map(Number),n=new Date(y,m,0).getDate();return Array.from({length:n},(_,i)=>k+'-'+pad(i+1))};
+const addMes=(k,d)=>{const[y,m]=k.split('-').map(Number),x=new Date(y,m-1+d,15);return x.getFullYear()+'-'+pad(x.getMonth()+1)};
+const fLargo=f=>{const s=new Date(f+'T12:00').toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});return s[0].toUpperCase()+s.slice(1)};
+const resMes=(u,k)=>{let d=0,h=0;diasMes(k).forEach(f=>{const t=turnoF(u,f);if(t){d++;h+=durH(t)||0}});return{d,h:Math.round(h*10)/10,fr:diasMes(k).length-d}};
+let HV={modo:'mes',k:CUR,p:'todos'};
+
+function calMes(k,cell){
+  const ds=diasMes(k),pre=wdOf(ds[0]);
+  return `<div class="cal"><div class="calh">${DIAS.map(d=>`<span>${d.slice(0,3)}</span>`).join('')}</div><div class="calg">${'<i></i>'.repeat(pre)}${ds.map(cell).join('')}</div></div>`;
+}
+function pCell(p,f,edit,cls){const t=turnoF(p,f),m=String(t).match(TRX),n=+f.slice(8);
+  return `<button class="cd${m?'':' off'}${cls}" ${edit?`data-a="hdia" data-id="${esc(p.id)}" data-f="${f}"`:'tabindex="-1"'} aria-label="${esc(fLargo(f))}: ${m?esc(m[1]+':'+m[2]+' a '+m[3]+':'+m[4]):'franco'}"><em>${n}</em>${cambioF(p,f)?'<u title="Cambiado para este día"></u>':''}${m?`<b>${pad(+m[1])}:${m[2]}</b><span>${pad(+m[3])}:${m[4]}</span>`:'<span>Franco</span>'}</button>`}
+const dCls=f=>(f===HOY?' hoy':'')+(f<HOY?' pas':'');
+function V_hmes(st,edit){
+  const k=HV.k,p=HV.p==='todos'?null:st.find(u=>u.id===HV.p);if(HV.p!=='todos'&&!p)HV.p='todos';
+  const cell=f=>{const n=+f.slice(8),cls=dCls(f);
+    if(p)return pCell(p,f,edit,cls);
+    const ws=st.filter(u=>turnoF(u,f)),ch=st.some(u=>cambioF(u,f));
+    return `<button class="cd${ws.length?'':' off'}${cls}" data-a="hdiat" data-f="${f}" aria-label="${esc(fLargo(f))}: ${ws.length} personas"><em>${n}</em>${ch?'<u title="Hay cambios para este día"></u>':''}<b class="n">${ws.length||'—'}</b><span class="pl">${ws.length===1?'persona':ws.length?'personas':''}</span></button>`};
+  const tot=p?resMes(p,k):null;
+  return `<div class="card hm">
+   <div class="hmbar"><div class="mnav"><button class="btn ghost s" data-a="hmes" data-id="-1" aria-label="Mes anterior">‹</button><b>${mesLabel(k)}</b><button class="btn ghost s" data-a="hmes" data-id="1" aria-label="Mes siguiente">›</button></div>
+   <div class="pchips" role="group" aria-label="Ver horario de"><button class="pc${p?'':' on'}" data-a="hper" data-id="todos">Todo el equipo</button>${st.map(u=>`<button class="pc${p&&p.id===u.id?' on':''}" data-a="hper" data-id="${esc(u.id)}">${esc(u.nombre.split(' ')[0])}</button>`).join('')}</div></div>
+   ${calMes(k,cell)}
+   ${p?`<div class="hmres"><div><b>${tot.d}</b><span>días</span></div><div><b>${String(tot.h).replace('.',',')}</b><span>horas</span></div><div><b>${tot.fr}</b><span>francos</span></div></div>`
+     :`<div class="hmlist">${st.map(u=>{const r=resMes(u,k);return `<button class="li" data-a="hper" data-id="${esc(u.id)}"><span><b>${esc(u.nombre)}</b> <span class="sm mut">${esc(u.puesto||'')}</span></span><span class="sm mut">${r.d} días · ${String(r.h).replace('.',',')} h</span></button>`}).join('')}</div>`}
+   <p class="note" style="margin:14px 0 0">${edit?'El mes se completa solo con la semana tipo. Tocá un día para cambiarlo: el cambio vale solo para esa fecha y queda marcado con un punto.':'Los días marcados con un punto tienen un horario distinto al de siempre.'}</p></div>`;
+}
+function V_horarios(){
+  const st=staff();
+  const seg=`<div class="seg" role="tablist"><button role="tab" class="${HV.modo==='mes'?'on':''}" aria-selected="${HV.modo==='mes'}" data-a="hmodo" data-id="mes">Mes</button><button role="tab" class="${HV.modo==='sem'?'on':''}" aria-selected="${HV.modo==='sem'}" data-a="hmodo" data-id="sem">Semana tipo</button></div>`;
+  return `<div class="head"><div class="sp"><h1>Horarios</h1><p class="mut" style="margin:6px 0 0">${HV.modo==='mes'?'Todo el mes, día por día. Cada persona lo ve en su usuario.':'El horario de siempre. Con esto se arma cada mes automáticamente.'}</p></div>${seg}</div>
+  ${!st.length?`<div class="card"><p>Todavía no hay empleados.</p><button class="btn red s" data-a="nav" data-id="equipo">Sumar equipo</button></div>`:HV.modo==='mes'?V_hmes(st,true):V_hsemana(st)}`;
+}
+function hRow(u,f){const m=String(turnoF(u,f)).match(TRX),v=(h,mm)=>pad(+h)+':'+mm;
+  return `<div class="hrow" data-u="${esc(u.id)}"><span><b>${esc(u.nombre)}</b><br><span class="sm mut">${esc(u.puesto||'')}${cambioF(u,f)?' · cambiado':''}</span></span><input type="time" name="i_${esc(u.id)}" value="${m?v(m[1],m[2]):''}" step="300" aria-label="Entrada de ${esc(u.nombre)}"><input type="time" name="f_${esc(u.id)}" value="${m?v(m[3],m[4]):''}" step="300" aria-label="Salida de ${esc(u.nombre)}"></div>`}
+function openHdia(id,f){
+  const u=S.users.find(x=>x.id===id);if(!u)return;const m=String(turnoF(u,f)).match(TRX),base=m||(u.turnos||[]).map(t=>String(t||'').match(TRX)).find(Boolean),v=(h,mm)=>pad(+h)+':'+mm,wd=wdOf(f);
+  $('#sheet').innerHTML=`<form class="grid" data-f="hdia" data-id="${esc(u.id)}" data-fe="${f}"><div class="row"><h2 class="sp">${esc(u.nombre.split(' ')[0])} · ${esc(fLargo(f))}</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div>
+   <div class="fr"><label>Entrada<input type="time" name="ini" value="${base?v(base[1],base[2]):'19:00'}" step="300"></label><label>Salida<input type="time" name="fin" value="${base?v(base[3],base[4]):'01:00'}" step="300"></label></div>
+   <label class="chk"><input type="checkbox" name="franco"${m?'':' checked'}> Franco este día</label>
+   <label class="chk"><input type="checkbox" name="rep"> Repetir todos los ${esc(DIAS[wd].toLowerCase())} de ${esc(mesLabel(f.slice(0,7)).split(' ')[0].toLowerCase())}</label>
+   <div class="row"><button class="btn red">Guardar</button>${cambioF(u,f)?'<button type="button" class="btn ghost" data-a="hreset">Volver al horario de siempre</button>':''}</div></form>`;
+  $('#modal').hidden=false;
+  const fo=$('#sheet form'),sync=()=>{fo.ini.disabled=fo.fin.disabled=fo.franco.checked};fo.franco.addEventListener('change',sync);sync();
+}
+function openHdiat(f){
+  const st=staff();
+  $('#sheet').innerHTML=`<form class="grid" data-f="hdiat" data-fe="${f}"><div class="row"><h2 class="sp">${esc(fLargo(f))}</h2><button type="button" class="btn ghost s" data-a="close">Cerrar</button></div>
+   <div class="hrow hh"><span></span><span>Entrada</span><span>Salida</span></div>${st.map(u=>hRow(u,f)).join('')}
+   <p class="note" style="margin:0">Dejá entrada y salida vacías para que sea franco. Los cambios valen solo para este día.</p>
+   <div><button class="btn red">Guardar</button></div></form>`;
+  $('#modal').hidden=false;
+}
+const hVal=(o,u,f,v)=>{const def=(u.turnos||[])[wdOf(f)]||'';if(v===def)delete o[f];else o[f]=v};
+const hPrune=o=>{const lim=addMes(CUR,-3)+'-01';Object.keys(o).forEach(k=>{if(k<lim)delete o[k]});return o};
+const ACT_HM={
+  hmodo:id=>{HV.modo=id;render()},
+  hmes:id=>{HV.k=addMes(HV.k,+id);render()},
+  hper:id=>{HV.p=id;render()},
+  hdia:(id,t)=>openHdia(id,t.dataset.f),
+  hdiat:(id,t)=>openHdiat(t.dataset.f),
+  hreset:async(id,t)=>{const fo=t.closest('form'),u=S.users.find(x=>x.id===fo.dataset.id);if(!u)return;const o={...tMes(u)};delete o[fo.dataset.fe];await HSAVE(u,o,'Vuelve al horario de siempre');close();render()}
+};
+const FORM_HM={
+  hdia:async(d,fo)=>{const u=S.users.find(x=>x.id===fo.dataset.id);if(!u)return;const f=fo.dataset.fe;
+    const v=d.get('franco')?'':(d.get('ini')&&d.get('fin')?d.get('ini')+'-'+d.get('fin'):'');
+    if(!d.get('franco')&&!v)return toast('Elegí la hora de entrada y de salida');
+    if(v&&d.get('ini')===d.get('fin'))return toast('La entrada y la salida no pueden ser iguales');
+    const o={...tMes(u)},wd=wdOf(f);(d.get('rep')?diasMes(f.slice(0,7)).filter(x=>wdOf(x)===wd&&x>=f):[f]).forEach(x=>hVal(o,u,x,v));
+    await HSAVE(u,hPrune(o),'Horario guardado');close();render()},
+  hdiat:async(d,fo)=>{const f=fo.dataset.fe;
+    for(const u of staff()){const a=d.get('i_'+u.id),b=d.get('f_'+u.id);
+      if((a&&!b)||(!a&&b))return toast('Falta la entrada o la salida de '+u.nombre.split(' ')[0]);
+      if(a&&a===b)return toast('La entrada y la salida de '+u.nombre.split(' ')[0]+' no pueden ser iguales')}
+    for(const u of staff()){const a=d.get('i_'+u.id),b=d.get('f_'+u.id),v=a&&b?a+'-'+b:'';if(v===turnoF(u,f))continue;const o={...tMes(u)};hVal(o,u,f,v);await HSAVE(u,hPrune(o))}
+    toast('Horarios del día guardados');close();render()}
+};
+/* ===== fin horarios del mes ===== */
+const HSAVE=async(u,o,msg)=>{u.turnos_mes=o;save();if(msg)toast(msg)};
+Object.assign(ACT,ACT_HM,ACT_DLV,ACT_OPT,ACT_IMP,ACT_FAC);Object.assign(FORM,FORM_HM,FORM_DLV,FORM_OPT,FORM_IMP,FORM_FAC);
 document.addEventListener('submit',e=>{e.preventDefault();runForm(e.target)});
 /* en visores que bloquean el envío de formularios, el botón y Enter ejecutan la acción igual */
 document.addEventListener('click',e=>{const b=e.target.closest('form[data-f] button:not([type=button])');if(!b)return;e.preventDefault();runForm(b.closest('form'))});
